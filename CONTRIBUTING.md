@@ -14,10 +14,18 @@ python3 -m unittest -v
 
 On Windows, use `py` instead of `python3`. The demo intentionally shows
 a mixed result. The [contributor workflow](.github/workflows/contributors.yml) runs on pull requests
-and pushes to main using hosted Ubuntu (Python 3.8) and Windows (Python 3.15).
+and pushes to main using hosted Ubuntu (Python 3.8), Windows, Apple silicon
+and Intel Macs (Python 3.15). No personal devices or credentials are required.
 Run `python3 check_contributors.py` to reproduce either job with that interpreter.
 It clears `RATTLE_DIR` for this process and requires the live stack test to be
 the only skip. Report that skip in your pull request.
+
+On macOS, install Python 3 from [python.org](https://www.python.org/downloads/macos/)
+if needed. Open Terminal in the repository and run `python3 --version`,
+`python3 testkit.py --demo` and `python3 check_contributors.py`.
+The [pinned Rattle compiler](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md)
+requires x86-64 Linux with AVX2. Use a prepared Linux host for the live run.
+You can copy the resulting JSON report to a Mac for offline analysis.
 
 For live testing, follow the [Linux setup](README.md#reproduce-the-source-build-and-suite).
 Set `RATTLE_DIR` to the inner Rattle directory and run `python3 verify_live.py`.
