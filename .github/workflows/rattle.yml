@@ -1,0 +1,36 @@
+name: Rattle Bazel comparison
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rattle-bazel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Rattle bootstrap memory test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch pinned upstream sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: upstream
+          persist-credentials: false
+      - name: Verify real uncached Bazel events
+        run: |
+          python3 testkit.py --runs 3 --include-timings --json-report candidate.json -- \
+            python3 bazel_attempt.py upstream/rattle //bootstrap/image:memory_test evidence.txt
+          cat evidence.txt
