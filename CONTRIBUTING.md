@@ -16,7 +16,7 @@ On Windows, use `py` instead of `python3`. The demo intentionally shows
 a mixed result. The [contributor workflow](.github/workflows/contributors.yml) runs on pull requests
 and pushes to main using hosted Ubuntu (Python 3.8), Windows, Apple silicon
 and Intel Macs (Python 3.15). No personal devices or credentials are required.
-Run `python3 check_contributors.py` to reproduce either job with that interpreter.
+Run `python3 check_contributors.py` to reproduce the Python checks with that interpreter.
 It clears `RATTLE_DIR` for this process and requires the live stack test to be
 the only skip. Report that skip in your pull request.
 
@@ -29,7 +29,7 @@ You can copy the resulting JSON report to a Mac for offline analysis.
 
 The Linux job also exercises the dashboard in Chrome. With Chrome and a matching
 `chromedriver` on PATH, create the demo HTML as shown in the
-[dashboard walkthrough](README.md#view-rattle-results-offline), then run
+[dashboard walkthrough](README.md#see-the-failure-in-your-browser), then run
 `python3 .github/checks/browser.py demo.html`. These browser tools are optional locally.
 
 For live testing, follow the [Linux setup](README.md#reproduce-the-source-build-and-suite).

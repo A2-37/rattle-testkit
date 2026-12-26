@@ -4,6 +4,8 @@
 
 Designed for projects using [Rattle](https://github.com/anthropics/rattle), a programming language that lets developers prove properties of their code. This independent Python tool works with any command that returns zero on success. It checks repeatability and does not verify proofs.
 
+[Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
+
 ## Try it in 30 seconds
 
 With Python 3.8+ installed, run these commands in a terminal. No Rattle installation or extra packages are needed for the demo.
@@ -24,6 +26,23 @@ MIXED: 2/3 passed
 ```
 
 The demo simulates a failure on the second run. If you only saw the last run, you would miss it. In a real test, inspect the failed run’s output for clues such as shared state or a timeout. Mixed results alone cannot tell you the cause.
+
+### See the failure in your browser
+
+```sh
+python3 testkit.py --demo --json-report demo.json
+python3 dashboard.py demo.json -o demo.html
+```
+
+Open `demo.html` and select **Failures only**. Attempt 2 failed and attempt 3
+passed. The dashboard shows when the first failure occurred, when a later
+attempt passed and how many failures occurred in a row. No compiler is needed
+for this simulation. Both commands require fresh output filenames.
+
+| Your setup | What you can do |
+| --- | --- |
+| Mac, Windows or Linux with Python 3.8+ | Repeat a trusted command, read reports and generate offline dashboards. |
+| Prepared x86-64 Linux host with AVX2 and Bazel | Run the pinned Rattle stack test, save a report and verify the live integration. |
 
 ## Run a real Rattle test
 
@@ -49,35 +68,6 @@ python3 testkit.py --runs 10 --fail-fast --include-timings --json-report investi
 
 - `--fail-fast` exits 1 after the first failed attempt. If the second attempt fails after one pass, the summary is `MIXED: 1/2 passed`. The report records `requested_runs: 10` and only the two completed attempts. Omit this flag to see whether later runs recover.
 - `--include-timings` requires `--json-report` and adds `seconds` to each attempt, including failures. Both options work with custom commands too. Neither applies to the demo.
-
-### View Rattle results offline
-
-Run the stack test on a prepared x86-64 Linux host, then open the report on
-Linux, Windows or macOS. From the Testkit folder on Linux:
-
-```sh
-python3 testkit.py --runs 5 --rattle-dir /path/to/checkout/rattle \
-  --rattle-target //tests/runner/stack:stack_test \
-  --include-timings --json-report stack-timed.json
-python3 dashboard.py stack-timed.json -o stack.html
-```
-
-Open `stack.html` in your browser. On a Mac, you can copy just the JSON into
-your Testkit checkout, run the second command in Terminal and use `open stack.html`.
-On Windows, use `py` instead of `python3`. The viewer is one self-contained HTML
-file with no scripts, external assets or uploads. Choose a new output filename each time.
-
-- Select **Failures only** on a mixed report to find the failed attempts and exit codes.
-  Confirm in the Bazel log whether the build failed or a Rattle test actually ran.
-- The first attempt may include a cold build. The median and maximum use all
-  measured attempts, including the first and any failures. Ties show the first
-  slowest attempt. Missing times are unavailable. No time is inferred from the exit code.
-- To compare a series, use `python3 dashboard.py before.json after.json -o history.html`.
-  Pass reports oldest first for the same target. The viewer uses completed counts
-  and marks early stops. Reports omit target names, so verify the order and target yourself.
-- To try the viewer without Rattle, run `python3 testkit.py --demo --json-report demo.json`
-  then `python3 dashboard.py demo.json -o demo.html`. Simulations are labelled
-  and cannot be combined with command reports.
 
 ### Share a failure report
 
@@ -126,6 +116,42 @@ The flag disables Bazel’s test result cache so each run executes the test. Use
 | ALL FAIL | Every run failed. Check the command and setup as well as the test. |
 
 Real commands return status 0 for all passes, 1 for any failures, and 2 for invalid arguments or a command that could not start. The simulated demo exits successfully.
+
+## View Rattle results offline
+
+Run the stack test on a prepared x86-64 Linux host, then open the report on
+Linux, Windows or macOS. From the Testkit folder on Linux:
+
+```sh
+python3 testkit.py --runs 5 --rattle-dir /path/to/checkout/rattle \
+  --rattle-target //tests/runner/stack:stack_test \
+  --include-timings --json-report stack-timed.json
+python3 dashboard.py stack-timed.json -o stack.html
+```
+
+Open `stack.html` in your browser. On a Mac, you can copy just the JSON into
+your Testkit checkout, run the second command in Terminal and use `open stack.html`.
+On Windows, use `py` instead of `python3`. The viewer is one self-contained HTML
+file with no scripts, external assets or uploads. Choose a new output filename each time.
+
+- Select **Failures only** on a mixed report to find the failed attempts and exit codes.
+  Confirm in the Bazel log whether the build failed or a Rattle test actually ran.
+- The first attempt may include a cold build. The median and maximum use all
+  measured attempts, including the first and any failures. Ties show the first
+  slowest attempt. Missing times are unavailable. No time is inferred from the exit code.
+- To compare a series, use `python3 dashboard.py before.json after.json -o history.html`.
+  Pass reports oldest first for the same target. The viewer uses completed counts
+  and marks early stops. Reports omit target names, so verify the order and target yourself.
+- [Simulated reports](#see-the-failure-in-your-browser) are labelled and cannot be combined with command reports.
+
+### Reproduce an intermittent failure
+
+Run `python3 -m unittest -v test_dashboard.Dashboard.test_intermittent_command`.
+This controlled check launches a Python process five times in a temporary
+directory. Attempts 2, 3 and 5 deliberately exit with code 7. The test checks
+that Testkit returns status 1 and that the dashboard shows a 60% failure rate,
+the next pass on attempt 4 and a longest failure streak of two. This verifies
+the reporting pipeline without claiming a defect in Rattle.
 
 ## Test the toolkit
 

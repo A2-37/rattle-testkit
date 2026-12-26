@@ -57,6 +57,28 @@ def attempt(run, maximum):
             f'<td aria-hidden="true">{bar}</td></tr>')
 
 
+def pattern(runs):
+    """Describe the observed sequence without guessing the cause."""
+    first = recovery = None
+    longest = streak = 0
+    for run in runs:
+        if run["exit_code"]:
+            if first is None:
+                first = run["run"]
+            streak += 1
+            longest = max(longest, streak)
+        else:
+            if first is not None and recovery is None:
+                recovery = run["run"]
+            streak = 0
+    if first is None:
+        return ""
+    following = (f"Next pass on #{recovery}." if recovery is not None
+                 else "No later pass recorded.")
+    return (f'<p class="pattern">First failure on #{first}. {following} '
+            f'Longest failure streak: {longest}.</p>')
+
+
 def panel(report, index):
     # Only validated numbers and fixed labels enter the output. Never copy
     # filenames, unknown report keys or user-supplied strings into HTML.
@@ -101,6 +123,7 @@ def panel(report, index):
       <div><small>Slowest</small><strong>{peak}</strong></div>
     </div>
   </div>
+  {pattern(runs)}
   <p>{caption}</p>
   <div class="attempts">
     {toggle}

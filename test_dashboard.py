@@ -41,6 +41,31 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         return self.output.read_text(encoding="utf-8") if not expected else result.stderr
 
+    def test_intermittent_command(self):
+        # Exercise the real subprocess path with deterministic failures.
+        self.report.unlink()
+        program = """from pathlib import Path
+count = Path("attempt")
+number = int(count.read_text()) + 1 if count.exists() else 1
+count.write_text(str(number))
+raise SystemExit(7 if number in (2, 3, 5) else 0)
+"""
+        result = subprocess.run(
+            [sys.executable, str(Path(testkit.__file__).resolve()), "--runs", "5",
+             "--include-timings", "--json-report", str(self.report),
+             "--", sys.executable, "-c", program],
+            cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        page = self.invoke()
+        for text in ("60.0%", "First failure on #2.", "Next pass on #4.",
+                     "Longest failure streak: 2.", "Timed 5 of 5"):
+            self.assertIn(text, page)
+        self.assertEqual(page.count("<td>7</td>"), 3)
+
+    def test_no_recovery_in_observed_sample(self):
+        self.assertEqual(dashboard.pattern([{"exit_code": 0, "run": 1}]), "")
+        self.assertIn("No later pass recorded", dashboard.pattern(self.data["runs"][:2]))
+
     def test_slow_first_attempt_and_failure(self):
         self.assertEqual(dashboard.timings(self.data["runs"]), (2, 9, 1))
         page = self.invoke()
