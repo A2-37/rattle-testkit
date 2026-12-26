@@ -4,7 +4,7 @@
 
 Designed for projects using [Rattle](https://github.com/anthropics/rattle), a programming language that lets developers prove properties of their code. This independent Python tool works with any command that returns zero on success. It checks repeatability and does not verify proofs.
 
-[Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
+[Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Investigate a CI failure](RATTLE_CI.md) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
 
 ## Try it in 30 seconds
 
