@@ -1,7 +1,7 @@
 # Contributing to Rattle Testkit
 
 You can work on the Python CLI with Python 3.8+ and the standard library.
-No Rattle installation is needed for the 24 local checks.
+No Rattle installation is needed for local checks.
 
 1. Pick a [good first issue](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22). Comment with your approach so others can coordinate.
 2. Fork the repository, clone your fork and create a branch.
@@ -13,8 +13,11 @@ python3 -m unittest -v
 ```
 
 On Windows, use `py` instead of `python3`. The demo intentionally shows
-a mixed result. Without `RATTLE_DIR`, expect 24 checks to pass and
-the live integration check to skip. Report that skip in your pull request.
+a mixed result. The [contributor workflow](.github/workflows/contributors.yml) runs on pull requests
+and pushes to main using hosted Ubuntu (Python 3.8) and Windows (Python 3.15).
+Run `python3 check_contributors.py` to reproduce either job with that interpreter.
+It clears `RATTLE_DIR` for this process and requires the live stack test to be
+the only skip. Report that skip in your pull request.
 
 For live testing, follow the [Linux setup](README.md#reproduce-the-source-build-and-suite).
 Set `RATTLE_DIR` to the inner Rattle directory and run `python3 verify_live.py`.
