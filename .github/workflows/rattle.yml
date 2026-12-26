@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: rattle-bazel-${{ github.ref }}
@@ -29,8 +30,58 @@ jobs:
           ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
           path: upstream
           persist-credentials: false
-      - name: Verify real uncached Bazel events
+      - name: Locate the job log and matching main report
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-          python3 testkit.py --runs 3 --include-timings --json-report candidate.json -- \
-            python3 bazel_attempt.py upstream/rattle //bootstrap/image:memory_test evidence.txt
-          cat evidence.txt
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          api="repos/$GITHUB_REPOSITORY/actions"
+          job_id=$(gh api "$api/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name=="Rattle bootstrap memory test") | .id' || true)
+          if [[ "$job_id" =~ ^[0-9]+$ ]]; then run_url="$run_url/job/$job_id"; fi
+          echo "RATTLE_JOB_URL=$run_url" >> "$GITHUB_ENV"
+          if [[ "$BASE_BRANCH" != main || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then exit 0; fi
+          # Only a successful main push at the exact base can supply history.
+          prior=$(gh api "$api/workflows/rattle.yml/runs?branch=main&event=push&head_sha=$BASE_SHA&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty' 2>/dev/null || true)
+          if [[ "$prior" =~ ^[0-9]+$ ]] && \
+             gh run download "$prior" -R "$GITHUB_REPOSITORY" -n rattle-memory-v1 -D "$RUNNER_TEMP/history" && \
+             [[ -s "$RUNNER_TEMP/history/candidate.json" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Using saved baseline from run $prior"
+          fi
+      - name: Check out the exact PR base when no report is available
+        if: github.event_name == 'pull_request' && steps.previous.outputs.found != 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Compare uncached attempts and annotate failures
+        env:
+          SAVED: ${{ steps.previous.outputs.found }}
+        run: |
+          args=()
+          if [[ "$SAVED" == true ]]; then
+            args=(--baseline "$RUNNER_TEMP/history/candidate.json")
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            args=(--base-testkit base/testkit.py)
+          fi
+          python3 rattle_ci.py --workspace upstream/rattle --target memory \
+            --output results "${args[@]}"
+      - name: Keep summaries and reports even when tests fail
+        if: "!cancelled() && hashFiles('results/summary.md') != ''"
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: rattle-memory-v1
+          path: |
+            results/summary.md
+            results/candidate.json
+            results/baseline.json
+            results/dashboard.html
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
