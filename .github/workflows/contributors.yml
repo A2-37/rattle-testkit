@@ -35,3 +35,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run local checks and verify the expected live skip
         run: python check_contributors.py
+      - name: Open the simulated dashboard in headless Chrome
+        if: runner.os == 'Linux'
+        run: |
+          python testkit.py --demo --json-report demo.json
+          python dashboard.py demo.json -o demo.html
+          python .github/checks/browser.py demo.html

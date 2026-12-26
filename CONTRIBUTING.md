@@ -27,6 +27,11 @@ The [pinned Rattle compiler](https://github.com/anthropics/rattle/blob/3237c1496
 requires x86-64 Linux with AVX2. Use a prepared Linux host for the live run.
 You can copy the resulting JSON report to a Mac for offline analysis.
 
+The Linux job also exercises the dashboard in Chrome. With Chrome and a matching
+`chromedriver` on PATH, create the demo HTML as shown in the
+[dashboard walkthrough](README.md#view-rattle-results-offline), then run
+`python3 .github/checks/browser.py demo.html`. These browser tools are optional locally.
+
 For live testing, follow the [Linux setup](README.md#reproduce-the-source-build-and-suite).
 Set `RATTLE_DIR` to the inner Rattle directory and run `python3 verify_live.py`.
 Only claim live verification when the integration check passes with zero skips.

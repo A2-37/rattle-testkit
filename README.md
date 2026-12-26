@@ -50,6 +50,35 @@ python3 testkit.py --runs 10 --fail-fast --include-timings --json-report investi
 - `--fail-fast` exits 1 after the first failed attempt. If the second attempt fails after one pass, the summary is `MIXED: 1/2 passed`. The report records `requested_runs: 10` and only the two completed attempts. Omit this flag to see whether later runs recover.
 - `--include-timings` requires `--json-report` and adds `seconds` to each attempt, including failures. Both options work with custom commands too. Neither applies to the demo.
 
+### View Rattle results offline
+
+Run the stack test on a prepared x86-64 Linux host, then open the report on
+Linux, Windows or macOS. From the Testkit folder on Linux:
+
+```sh
+python3 testkit.py --runs 5 --rattle-dir /path/to/checkout/rattle \
+  --rattle-target //tests/runner/stack:stack_test \
+  --include-timings --json-report stack-timed.json
+python3 dashboard.py stack-timed.json -o stack.html
+```
+
+Open `stack.html` in your browser. On a Mac, you can copy just the JSON into
+your Testkit checkout, run the second command in Terminal and use `open stack.html`.
+On Windows, use `py` instead of `python3`. The viewer is one self-contained HTML
+file with no scripts, external assets or uploads. Choose a new output filename each time.
+
+- Select **Failures only** on a mixed report to find the failed attempts and exit codes.
+  Confirm in the Bazel log whether the build failed or a Rattle test actually ran.
+- The first attempt may include a cold build. The median and maximum use all
+  measured attempts, including the first and any failures. Ties show the first
+  slowest attempt. Missing times are unavailable. No time is inferred from the exit code.
+- To compare a series, use `python3 dashboard.py before.json after.json -o history.html`.
+  Pass reports oldest first for the same target. The viewer uses completed counts
+  and marks early stops. Reports omit target names, so verify the order and target yourself.
+- To try the viewer without Rattle, run `python3 testkit.py --demo --json-report demo.json`
+  then `python3 dashboard.py demo.json -o demo.html`. Simulations are labelled
+  and cannot be combined with command reports.
+
 ### Share a failure report
 
 Add `--json-report FILE` before the command separator to any run. Pick a new file in an existing directory. Relative paths use the folder where you started Testkit. A completed run saves its summary even if a test failed. For example, a command that failed on the second attempt could produce:
@@ -100,7 +129,7 @@ Real commands return status 0 for all passes, 1 for any failures, and 2 for inva
 
 ## Test the toolkit
 
-From the Testkit repository root, run `python3 -m unittest -v`. Twenty-four checks run without Bazel, including a real subprocess that fails only on its second run. Argument and workspace checks alone do not demonstrate live compatibility.
+From the Testkit repository root, run `python3 -m unittest -v`. The local checks include a real subprocess that fails only on its second run and an offline dashboard check with a simulated Bazel process. Argument and workspace checks alone do not demonstrate live compatibility.
 
 The live check runs the upstream stack test twice with cached test results disabled. It is skipped unless you set `RATTLE_DIR`. On a prepared Linux machine, follow the [upstream build instructions](https://github.com/anthropics/rattle/blob/main/rattle/README.md) first. Point the variable at the inner `rattle/` folder containing `tests/runner/stack/BUILD.bazel`.
 

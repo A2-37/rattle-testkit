@@ -14,11 +14,13 @@ def unique_fields(pairs):
     return fields
 
 
-def read_counts(path):
+def read_report(path, *, allow_demo=False):
     """Validate the reported totals against the actual completed runs."""
     with path.open(encoding="utf-8") as stream:
         data = json.load(stream, object_pairs_hook=unique_fields)
-    if not isinstance(data, dict) or data.get("demo") is not False:
+    if not isinstance(data, dict) or type(data.get("demo")) is not bool:
+        raise ValueError("missing report type")
+    if data["demo"] and not allow_demo:
         raise ValueError("expected a real report")
     runs = data.get("runs")
     if not isinstance(runs, list) or not runs:
@@ -46,7 +48,12 @@ def read_counts(path):
     if (type(data.get("passed")) is not int or type(data.get("failed")) is not int
             or data["passed"] != passed or data["failed"] != failed or data.get("result") != label):
         raise ValueError("inconsistent summary")
-    return failed, len(runs)
+    return data
+
+
+def read_counts(path):
+    data = read_report(path)
+    return data["failed"], len(data["runs"])
 
 
 def main():

@@ -1,0 +1,149 @@
+"""Build an offline dashboard from Testkit reports in oldest-to-newest order."""
+import argparse
+from pathlib import Path
+from statistics import median
+from string import Template
+import sys
+
+from compare_reports import read_report
+
+
+def seconds(value):
+    if value is None:
+        return "Unavailable"
+    if 0 < value < 0.001:
+        return "&lt;0.001 s"
+    return f"{value:.3f} s"
+
+
+def timings(runs):
+    """Use only measured durations. The first attempt wins ties."""
+    measured = [r for r in runs if "seconds" in r]
+    if not measured:
+        return None, None, None
+    slow = max(measured, key=lambda r: r["seconds"])
+    return median(r["seconds"] for r in measured), slow["seconds"], slow["run"]
+
+
+def rate(report):
+    return report["failed"] / len(report["runs"])
+
+
+def history(reports):
+    if len(reports) == 1:
+        return ""
+    links = []
+    for index, report in enumerate(reports, 1):
+        failed = report["failed"]
+        total = len(report["runs"])
+        links.append(
+            f'<a href="#report-{index}">Report {index} <strong>{rate(report):.1%} failed</strong>'
+            f'<span class="track"><i style="width:{rate(report):.5%}"></i></span>'
+            f'<small>{failed} of {total} failed</small></a>')
+    return ('<nav aria-label="Failure rates in input order">' + "".join(links) + '</nav>'
+            '<p>Oldest to newest as supplied. Compare the same target under similar conditions. '
+            'Small samples and early stops can distort rates.</p>')
+
+
+def attempt(run, maximum):
+    number, code, elapsed = run["run"], run["exit_code"], run.get("seconds")
+    status = "Fail" if code else "Pass"
+    bar = ""
+    if elapsed is not None:
+        width = elapsed / maximum if maximum else 0
+        bar = f'<span class="track"><i style="width:{width:.5%}"></i></span>'
+    return (f'<tr class="{status.lower()}"><th scope="row">{number}</th>'
+            f'<td><b>{status}</b></td><td>{code}</td><td>{seconds(elapsed)}</td>'
+            f'<td aria-hidden="true">{bar}</td></tr>')
+
+
+def panel(report, index):
+    # Only validated numbers and fixed labels enter the output. Never copy
+    # filenames, unknown report keys or user-supplied strings into HTML.
+    runs = report["runs"]
+    total = len(runs)
+    requested = report.get("requested_runs", total)
+    passed, failed = report["passed"], report["failed"]
+    typical, maximum, slowest = timings(runs)
+    first = seconds(runs[0].get("seconds"))
+    peak = seconds(maximum)
+    if slowest:
+        peak += f' <small>#{slowest}</small>'
+    status = "Mixed results" if failed and passed else "All failed" if failed else "All passed"
+    note = ""
+    if requested > total:
+        note = f'<p class="warning">Stopped early after {total} of {requested} requested attempts.</p>'
+    measured = sum("seconds" in run for run in runs)
+    if measured:
+        caption = (f"Timed {measured} of {total} attempts, including any build work. "
+                   "Median and maximum use measured attempts only.")
+    else:
+        caption = "No timings recorded. Use <code>--include-timings</code> on a real run to measure duration."
+    rows = "".join(attempt(run, maximum) for run in runs)
+    toggle = ""
+    if passed and failed:
+        toggle = (f'<input id="failed-{index}" type="checkbox">'
+                  f'<label for="failed-{index}">Failures only</label>')
+    return f"""
+<section id="report-{index}" aria-labelledby="title-{index}">
+  <div class="heading"><h2 id="title-{index}">Report {index}</h2><span>{status}</span></div>
+  {note}
+  <div class="overview">
+    <div class="outcome">
+      <small>Observed failure rate</small><strong>{rate(report):.1%}</strong>
+      <div class="split" style="--share:{passed / total:.5%}"></div>
+      <div class="legend"><span>{passed} passed</span><span>{failed} failed</span></div>
+    </div>
+    <div class="metrics">
+      <div><small>Completed</small><strong>{total}</strong></div>
+      <div><small>First attempt</small><strong>{first}</strong></div>
+      <div><small>Median time</small><strong>{seconds(typical)}</strong></div>
+      <div><small>Slowest</small><strong>{peak}</strong></div>
+    </div>
+  </div>
+  <p>{caption}</p>
+  <div class="attempts">
+    {toggle}
+    <h3>Attempts</h3>
+    <table aria-label="Report {index} attempts">
+      <thead><tr><th>Run</th><th>Result</th><th>Exit</th><th>Duration</th>
+      <th aria-hidden="true">Relative to slowest</th></tr></thead>
+      <tbody>{rows}</tbody>
+    </table>
+  </div>
+</section>"""
+
+
+def render(reports):
+    if len({report["demo"] for report in reports}) != 1:
+        raise ValueError("cannot mix simulated and real reports")
+    template = Template(Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8"))
+    return template.substitute(
+        source="Simulated demo" if reports[0]["demo"] else "Command results",
+        history=history(reports),
+        panels="".join(panel(report, i) for i, report in enumerate(reports, 1)),
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reports", type=Path, nargs="+")
+    parser.add_argument("-o", "--output", type=Path, required=True, help="new .html file")
+    args = parser.parse_args()
+    if args.output.suffix.lower() != ".html":
+        parser.error("choose a new .html output file")
+    try:
+        page = render([read_report(path, allow_demo=True) for path in args.reports])
+    except (ValueError, OSError, OverflowError, RecursionError):
+        parser.error("use consistent Testkit reports, all real or all simulated")
+    try:
+        with args.output.open("x", encoding="utf-8") as stream:
+            stream.write(page)
+    except OSError:
+        parser.error("cannot write dashboard; choose a new file in an existing directory")
+    print("Dashboard saved. Open the HTML file in a browser.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
