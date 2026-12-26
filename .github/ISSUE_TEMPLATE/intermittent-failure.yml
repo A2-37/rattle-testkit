@@ -1,0 +1,78 @@
+name: Intermittent test failure
+description: Report a command that sometimes passes and sometimes fails.
+title: "Intermittent failure: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us reproduce an intermittent failure. Generic commands
+        and Rattle tests are both welcome. Share the smallest reproducible example.
+        This issue will be public. Remove secrets, credentials, private repository
+        names and personal or local paths from commands, reports and attachments.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Give the repeatable steps and a sanitized command, including relevant flags and setup. Use only trusted commands that are safe to repeat.
+      placeholder: |
+        1. Run the minimal test command...
+        2. Repeat with the same settings...
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Environment and versions
+      description: Include the operating system, Python version, Testkit revision and relevant tool or dependency versions.
+      placeholder: |
+        OS:
+        Python:
+        Testkit revision:
+        Other relevant versions:
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen on each run?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed run summary
+      description: Include requested and completed run counts, passes, failures, exit codes or summary, and whether fail-fast was enabled. Describe any differences between attempts.
+      placeholder: |
+        Requested runs: 5
+        Completed runs: 5
+        Passed: 4
+        Failed: 1
+        Summary: MIXED: 4/5 passed
+        Fail-fast: no
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Test mode (optional)
+      description: Distinguish the simulated demo from a real command or live Rattle test.
+      options:
+        - Demo (simulated)
+        - Generic command
+        - Live Rattle test
+        - Not sure
+  - type: textarea
+    id: rattle
+    attributes:
+      label: Rattle and caching details (optional)
+      description: If relevant, give the Rattle revision, Bazel version and target, and whether test-result caching was disabled. Generic command users can leave this blank.
+      placeholder: |
+        Rattle revision:
+        Bazel version / target:
+        Test-result cache disabled:
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence (optional)
+      description: Share a short relevant output excerpt or redacted JSON report, not full private logs. Remove secrets and local paths from any attachments before submitting.
