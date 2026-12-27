@@ -46,3 +46,30 @@ Only claim live verification when the integration check passes with zero skips.
 For bugs, include a minimal reproducer, expected and actual output,
 your operating system and Python version. Include the Rattle revision
 for integration problems.
+
+## Contribute a testing recipe
+
+Start with the [cookbook](docs/community/COOKBOOK.md) and [recipe template](docs/community/RECIPE.md). For a proposal, choose **Testing recipe** on the [issue form](https://github.com/karthik1219/rattle-testkit/issues/new/choose). Include a control, a deliberate defect and a repair. Share only public names and sanitized observations.
+
+### Maintain the offline guide
+
+The Markdown pages under `docs/community/` are the source. Edit `guide.template.html` for layout and interaction. The keyword and area tables must agree with `catalog.json`. To update the Rattle snapshot, review the lexer, AnTT specification, dialect exceptions, runner fixtures, source links and build file counts together.
+
+Run these checks from the Testkit root. The optional last command reads the pinned commit in an existing trusted outer Rattle clone. It never builds the compiler.
+
+```sh
+python3 docs/community/check_reference.py --testkit .
+python3 -m unittest -v test_community_reference
+python3 docs/community/check_reference.py --testkit . --rattle /path/to/outer-clone
+```
+
+To regenerate `index.html`, use a separate documentation environment with `markdown-it-py==3.0.0`. Only the page author needs this package. Review HTML changes before publishing, as the renderer permits inline HTML from the source documents.
+
+```sh
+python3 -m venv /path/to/docs-venv
+/path/to/docs-venv/bin/python -m pip install markdown-it-py==3.0.0
+/path/to/docs-venv/bin/python docs/community/build_guide.py
+python3 check_contributors.py
+```
+
+Open `docs/community/index.html` locally. Check the exercise, navigation and filters at both wide and narrow widths. Commit the generated page with the source changes.

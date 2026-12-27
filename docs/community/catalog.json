@@ -1,0 +1,649 @@
+{
+  "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "keywords": [
+    {
+      "word": "_",
+      "token": "Underscore",
+      "group": "Pattern",
+      "meaning": "Discard or leave a position unnamed",
+      "exercise": "Match a pair with one wildcard. Review when the unused value drops.",
+      "dialect": "",
+      "line": 13
+    },
+    {
+      "word": "abstract",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare abstract with abstract_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 32
+    },
+    {
+      "word": "as",
+      "token": "As",
+      "group": "Types",
+      "meaning": "Cast a value or rename an import",
+      "exercise": "Check a narrowing cast at 255 and 256 for a byte. State the dialect first.",
+      "dialect": "",
+      "line": 14
+    },
+    {
+      "word": "async",
+      "token": "Async",
+      "group": "Async",
+      "meaning": "Construct an asynchronous function or block",
+      "exercise": "Separate creation, polling, completion and cancellation.",
+      "dialect": "",
+      "line": 33
+    },
+    {
+      "word": "await",
+      "token": "Await",
+      "group": "Async",
+      "meaning": "Suspend until a future yields its result",
+      "exercise": "Check values held across suspension and the cancellation path.",
+      "dialect": "",
+      "line": 34
+    },
+    {
+      "word": "become",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare become with become_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 35
+    },
+    {
+      "word": "box",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare box with box_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 36
+    },
+    {
+      "word": "break",
+      "token": "Break",
+      "group": "Flow",
+      "meaning": "Exit a loop, optionally producing its value",
+      "exercise": "Compare a first-iteration exit with a later exit.",
+      "dialect": "",
+      "line": 15
+    },
+    {
+      "word": "const",
+      "token": "Const",
+      "group": "Value",
+      "meaning": "Declare a constant or compile-time evaluation context",
+      "exercise": "Classify a failed constant evaluation separately from a runtime panic.",
+      "dialect": "",
+      "line": 37
+    },
+    {
+      "word": "continue",
+      "token": "Continue",
+      "group": "Flow",
+      "meaning": "Start the next loop iteration",
+      "exercise": "Check that skipped work stays skipped and the loop progresses.",
+      "dialect": "",
+      "line": 16
+    },
+    {
+      "word": "crate",
+      "token": "Crate",
+      "group": "Structure",
+      "meaning": "Refer to the current crate root or visibility",
+      "exercise": "Move a use into a nested module and check resolution.",
+      "dialect": "",
+      "line": 38
+    },
+    {
+      "word": "do",
+      "token": "Do",
+      "group": "Flow",
+      "meaning": "Open the body of a do … finally construct",
+      "exercise": "Compare early return with ordinary exit in the upstream branches example.",
+      "dialect": "",
+      "line": 39
+    },
+    {
+      "word": "dyn",
+      "token": "Dyn",
+      "group": "Types",
+      "meaning": "Refer to a trait object for dynamic dispatch",
+      "exercise": "Replay the stack case that calls two implementations through one interface.",
+      "dialect": "",
+      "line": 40
+    },
+    {
+      "word": "else",
+      "token": "Else",
+      "group": "Flow",
+      "meaning": "Provide the alternate branch",
+      "exercise": "Exercise the equality boundary and values on either side.",
+      "dialect": "",
+      "line": 17
+    },
+    {
+      "word": "ensures",
+      "token": "Ensures",
+      "group": "Contract",
+      "meaning": "Postcondition when the function returns",
+      "exercise": "Weaken the implementation and keep the postcondition fixed. Identify the unmet goal.",
+      "dialect": "Ordinary name in .rs",
+      "line": 18
+    },
+    {
+      "word": "enum",
+      "token": "Enum",
+      "group": "Types",
+      "meaning": "Declare an enumeration",
+      "exercise": "Exercise each variant and a payload-bearing branch.",
+      "dialect": "",
+      "line": 41
+    },
+    {
+      "word": "extern",
+      "token": "Extern",
+      "group": "Interface",
+      "meaning": "Declare a foreign interface or calling convention",
+      "exercise": "Record imported assumptions before interpreting any proof claim.",
+      "dialect": "",
+      "line": 42
+    },
+    {
+      "word": "false",
+      "token": "False",
+      "group": "Value",
+      "meaning": "Boolean false",
+      "exercise": "Check that a false guard leaves its branch untouched.",
+      "dialect": "",
+      "line": 19
+    },
+    {
+      "word": "final",
+      "token": "Final",
+      "group": "Types",
+      "meaning": "Mark a method as fixed for implementations",
+      "exercise": "Compare use of the inherited method with an attempted override.",
+      "dialect": "",
+      "line": 43
+    },
+    {
+      "word": "fn",
+      "token": "Fn",
+      "group": "Structure",
+      "meaning": "Declare a function or function type",
+      "exercise": "Test an ordinary call and a call through a typed function pointer.",
+      "dialect": "",
+      "line": 20
+    },
+    {
+      "word": "for",
+      "token": "For",
+      "group": "Flow",
+      "meaning": "Iterate or connect a trait implementation to a type",
+      "exercise": "Check empty and nonempty iteration, including iterator cleanup.",
+      "dialect": "",
+      "line": 44
+    },
+    {
+      "word": "gen",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare gen with gen_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "Ordinary name in .rs",
+      "line": 45
+    },
+    {
+      "word": "ghost",
+      "token": "Ghost",
+      "group": "Contract",
+      "meaning": "Introduce proof-only names or parameters",
+      "exercise": "Keep logical input separate from runtime input and output.",
+      "dialect": "Ordinary name in .rs",
+      "line": 46
+    },
+    {
+      "word": "if",
+      "token": "If",
+      "group": "Flow",
+      "meaning": "Branch on a condition",
+      "exercise": "Give each branch a distinct observable result.",
+      "dialect": "",
+      "line": 21
+    },
+    {
+      "word": "impl",
+      "token": "Impl",
+      "group": "Types",
+      "meaning": "Define methods, implement a trait or hide a concrete type",
+      "exercise": "Exercise a provided method and an implementation-specific method.",
+      "dialect": "",
+      "line": 47
+    },
+    {
+      "word": "in",
+      "token": "In",
+      "group": "Flow",
+      "meaning": "Introduce the iterator of a for loop",
+      "exercise": "Verify first and last elements and the excluded upper bound.",
+      "dialect": "",
+      "line": 48
+    },
+    {
+      "word": "let",
+      "token": "Let",
+      "group": "Pattern",
+      "meaning": "Bind a value or destructure it",
+      "exercise": "Check which binding a shadowed name denotes.",
+      "dialect": "",
+      "line": 22
+    },
+    {
+      "word": "loop",
+      "token": "Loop",
+      "group": "Flow",
+      "meaning": "Loop until control exits",
+      "exercise": "Use a bounded example with an explicit exit and expected iteration count.",
+      "dialect": "",
+      "line": 23
+    },
+    {
+      "word": "macro",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare macro with macro_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 49
+    },
+    {
+      "word": "match",
+      "token": "Match",
+      "group": "Pattern",
+      "meaning": "Select an arm by pattern",
+      "exercise": "Cover each arm and check ownership of each payload.",
+      "dialect": "",
+      "line": 50
+    },
+    {
+      "word": "mod",
+      "token": "Mod",
+      "group": "Structure",
+      "meaning": "Declare a module",
+      "exercise": "Compare inline and file-backed modules in the same dialect.",
+      "dialect": "",
+      "line": 51
+    },
+    {
+      "word": "move",
+      "token": "Move",
+      "group": "Ownership",
+      "meaning": "Capture closure or async inputs by value",
+      "exercise": "Check whether the original value can still be used for Copy and non-Copy inputs.",
+      "dialect": "",
+      "line": 52
+    },
+    {
+      "word": "mut",
+      "token": "Mut",
+      "group": "Ownership",
+      "meaning": "Allow mutation in a binding or reference",
+      "exercise": "Compare a mutable update with an immutable control.",
+      "dialect": "",
+      "line": 24
+    },
+    {
+      "word": "override",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare override with override_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 53
+    },
+    {
+      "word": "priv",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare priv with priv_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 54
+    },
+    {
+      "word": "pub",
+      "token": "Pub",
+      "group": "Structure",
+      "meaning": "Expose an item with a visibility scope",
+      "exercise": "Compare internal access with an import from another crate.",
+      "dialect": "",
+      "line": 25
+    },
+    {
+      "word": "ref",
+      "token": "Ref",
+      "group": "Pattern",
+      "meaning": "Borrow a matched value in a pattern",
+      "exercise": "Compare a borrowed field with a moved field.",
+      "dialect": "",
+      "line": 55
+    },
+    {
+      "word": "requires",
+      "token": "Requires",
+      "group": "Contract",
+      "meaning": "Obligation at a call site",
+      "exercise": "Check whether the caller establishes an even input before calling half.",
+      "dialect": "Ordinary name in .rs",
+      "line": 26
+    },
+    {
+      "word": "return",
+      "token": "Return",
+      "group": "Flow",
+      "meaning": "Leave a function with its result",
+      "exercise": "Verify the early path and the fall-through result.",
+      "dialect": "",
+      "line": 27
+    },
+    {
+      "word": "Self",
+      "token": "SelfType",
+      "group": "Types",
+      "meaning": "Name the implementing type",
+      "exercise": "Check that two implementations return their own concrete type.",
+      "dialect": "",
+      "line": 31
+    },
+    {
+      "word": "self",
+      "token": "SelfValue",
+      "group": "Structure",
+      "meaning": "Name a method receiver or current module",
+      "exercise": "Distinguish a method receiver from a module-relative path.",
+      "dialect": "",
+      "line": 56
+    },
+    {
+      "word": "static",
+      "token": "Static",
+      "group": "Value",
+      "meaning": "Declare static storage",
+      "exercise": "Check initialization separately from per-call local state.",
+      "dialect": "",
+      "line": 57
+    },
+    {
+      "word": "struct",
+      "token": "Struct",
+      "group": "Types",
+      "meaning": "Define a record or tuple structure",
+      "exercise": "Construct a complete value and check access across the privacy boundary.",
+      "dialect": "",
+      "line": 58
+    },
+    {
+      "word": "super",
+      "token": "Super",
+      "group": "Structure",
+      "meaning": "Navigate to the parent module",
+      "exercise": "Use a nested test module and check access to the intended parent item.",
+      "dialect": "",
+      "line": 59
+    },
+    {
+      "word": "trait",
+      "token": "Trait",
+      "group": "Types",
+      "meaning": "Describe a shared interface",
+      "exercise": "Run one behavioural expectation against two implementations.",
+      "dialect": "",
+      "line": 60
+    },
+    {
+      "word": "true",
+      "token": "True",
+      "group": "Value",
+      "meaning": "Boolean true",
+      "exercise": "Exercise a true guard and verify that only one branch runs.",
+      "dialect": "",
+      "line": 28
+    },
+    {
+      "word": "try",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare try with try_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 61
+    },
+    {
+      "word": "type",
+      "token": "TypeKeyword",
+      "group": "Types",
+      "meaning": "Define a type alias or associated type",
+      "exercise": "Test a generic consumer with different associated types.",
+      "dialect": "",
+      "line": 62
+    },
+    {
+      "word": "typeof",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare typeof with typeof_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 63
+    },
+    {
+      "word": "unsafe",
+      "token": "Unsafe",
+      "group": "Ownership",
+      "meaning": "Mark operations requiring additional safety reasoning",
+      "exercise": "Review the logical preconditions and identify which assumptions remain.",
+      "dialect": "",
+      "line": 64
+    },
+    {
+      "word": "unsized",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare unsized with unsized_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 65
+    },
+    {
+      "word": "use",
+      "token": "Use",
+      "group": "Structure",
+      "meaning": "Bring names into scope",
+      "exercise": "Compare explicit imports with same-name imports from different modules.",
+      "dialect": "",
+      "line": 29
+    },
+    {
+      "word": "virtual",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare virtual with virtual_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 66
+    },
+    {
+      "word": "where",
+      "token": "Where",
+      "group": "Types",
+      "meaning": "Constrain type parameters",
+      "exercise": "Pair a satisfying implementation with an intentionally missing bound.",
+      "dialect": "",
+      "line": 67
+    },
+    {
+      "word": "while",
+      "token": "While",
+      "group": "Flow",
+      "meaning": "Repeat while a condition holds",
+      "exercise": "Test zero iterations, one iteration and the first excluded value.",
+      "dialect": "",
+      "line": 30
+    },
+    {
+      "word": "yield",
+      "token": "Reserved",
+      "group": "Reserved",
+      "meaning": "Reserved spelling in .rt",
+      "exercise": "Compare yield with yield_value in an ordinary identifier position. Check the diagnostic and the control.",
+      "dialect": "",
+      "line": 68
+    }
+  ],
+  "families": [
+    {
+      "name": "alignment",
+      "area": "Layout and alignment",
+      "exercise": "What alignment does the calling code expect?",
+      "files": 2
+    },
+    {
+      "name": "arrays",
+      "area": "Array operations",
+      "exercise": "Compare lengths, cloned values and borrowed slices.",
+      "files": 14
+    },
+    {
+      "name": "buffer_lists",
+      "area": "Vectored input and output",
+      "exercise": "Check empty buffers and the observed byte count.",
+      "files": 3
+    },
+    {
+      "name": "config",
+      "area": "Build settings and limits",
+      "exercise": "Keep stack settings and expected exits with each observation.",
+      "files": 1
+    },
+    {
+      "name": "deep",
+      "area": "Nested source generation",
+      "exercise": "Record the selected depth and whether the expected limit was reached.",
+      "files": 1
+    },
+    {
+      "name": "dialect",
+      "area": "Rust-style syntax and behavior",
+      "exercise": "Hold the example fixed and change only its documented dialect.",
+      "files": 157
+    },
+    {
+      "name": "errors",
+      "area": "Compiler diagnostics",
+      "exercise": "Pair a rejection with its expected diagnostic and a working control.",
+      "files": 1
+    },
+    {
+      "name": "expansion",
+      "area": "Macro expansion",
+      "exercise": "Check stdout against an independent, pinned reference.",
+      "files": 1
+    },
+    {
+      "name": "ffi",
+      "area": "Foreign interfaces",
+      "exercise": "Separate observed interoperation from imported assumptions.",
+      "files": 31
+    },
+    {
+      "name": "files",
+      "area": "Filesystem behavior",
+      "exercise": "Compare the expected bytes and relevant file position.",
+      "files": 7
+    },
+    {
+      "name": "first_programs",
+      "area": "Example applications",
+      "exercise": "Check the documented output without regenerating it from the candidate.",
+      "files": 26
+    },
+    {
+      "name": "generate",
+      "area": "Benchmark source generation",
+      "exercise": "Report workload dimensions and distinguish cold and warm builds.",
+      "files": 1
+    },
+    {
+      "name": "language",
+      "area": "Language behavior",
+      "exercise": "Identify the construct and whether the rule actually requests a proof.",
+      "files": 183
+    },
+    {
+      "name": "library",
+      "area": "Library operations",
+      "exercise": "Pick a small property with an independent expected value.",
+      "files": 57
+    },
+    {
+      "name": "main",
+      "area": "Entry point and return type",
+      "exercise": "Interpret each exit using the wrapper’s declared expectation.",
+      "files": 1
+    },
+    {
+      "name": "outside",
+      "area": "External Bazel module",
+      "exercise": "Check whether the consumer can resolve the intended dependency.",
+      "files": 1
+    },
+    {
+      "name": "panic",
+      "area": "Expected process termination",
+      "exercise": "Confirm the wrapper expects this termination before labeling the result.",
+      "files": 1
+    },
+    {
+      "name": "programs",
+      "area": "Contracts and behavior",
+      "exercise": "Match a valid control with an intended rejection or expected return.",
+      "files": 172
+    },
+    {
+      "name": "prover",
+      "area": "Proof obligations",
+      "exercise": "Separate a specific rejected goal from an unavailable proof tool.",
+      "files": 88
+    },
+    {
+      "name": "random",
+      "area": "Generated programs",
+      "exercise": "Keep the input and known expectation fixed across revisions.",
+      "files": 2
+    },
+    {
+      "name": "rules",
+      "area": "Build rule behavior",
+      "exercise": "Check which artifacts and prerequisites the rule actually uses.",
+      "files": 1
+    },
+    {
+      "name": "runner",
+      "area": "Individual test execution",
+      "exercise": "Separate ignored cases, case failures, target status and process expiry.",
+      "files": 8
+    },
+    {
+      "name": "unproved",
+      "area": "Builds without proof evidence",
+      "exercise": "Keep the unproved label visible even when execution succeeds.",
+      "files": 3
+    }
+  ]
+}

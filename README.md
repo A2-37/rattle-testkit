@@ -4,6 +4,10 @@
 
 Use Testkit to check your development environment, run Bazel tests repeatedly and compare results before and after a code change. Save the results as JSON for CI or open an offline HTML dashboard to see when a failure first appeared and whether it came back.
 
+**[Community field guide](docs/community/README.md)** · [Testing cookbook](docs/community/COOKBOOK.md) · [Troubleshooting](docs/community/TROUBLESHOOTING.md) · [Keyword reference](docs/community/KEYWORDS.md) · [Test area map](docs/community/SUITES.md)
+
+Open `docs/community/index.html` locally for a searchable offline guide and an interactive regression exercise. No compiler or local server is required.
+
 **New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
 
 **Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). [Test your own Rattle library](examples/projects/README.md) with a public case list, a CI action and individual results in HTML and JUnit.
