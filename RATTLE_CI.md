@@ -64,3 +64,25 @@ suite. Do not attach private logs to an issue.
 
 Durations include the wrapper, Bazel startup and build work. A fresh base run
 may warm the build cache for the candidate. Only failure rates affect the check.
+
+## Find the failing stack case
+
+For the pinned stack target, look under **Stack case history** in the
+offline dashboard. Each row is one [upstream case](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/stack/report.txt).
+Within a report, badges run from the first to the last attempt.
+The Markdown summary lists failed cases for each candidate attempt.
+[Try a recorded regression](examples/stack-history/README.md) on any supported OS.
+
+The adapter checks Bazel's [build events](https://bazel.build/remote/bep)
+first. Before the next attempt, it checks the local log against the pinned
+[runner format](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bazel/run_tests.sh).
+Only the four known names and pass/fail labels enter each run's
+`stack_cases` field. Raw failure messages and paths stay out of the report.
+
+**N/A** means the case evidence is unavailable. Examples include an ignored
+case, a timeout, stale or incomplete output, a missing local log, or a
+different set of names. The JSON field is then `null`. Investigate the
+runner output before claiming individual passes. A confirmed Bazel target
+verdict still controls the exit code. Cached and ambiguous Bazel outcomes
+remain invalid. Legacy stack reports without case data work alongside new
+ones. Memory reports use the existing target-only format.

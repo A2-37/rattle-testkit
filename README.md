@@ -4,7 +4,9 @@
 
 Designed for projects using [Rattle](https://github.com/anthropics/rattle), a programming language that lets developers prove properties of their code. This independent Python tool works with any command that returns zero on success. It checks repeatability and does not verify proofs.
 
-[Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Investigate a CI failure](RATTLE_CI.md) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
+[Check setup](#check-setup) · [Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Investigate a CI failure](RATTLE_CI.md) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
+
+**See a real Rattle failure without building the compiler.** [Explore six recorded stack runs](examples/stack-history/README.md). One case failed in both runs after a deliberate defect, then passed twice after the fix. Generate the offline dashboard with one Python command.
 
 ## Try it in 30 seconds
 
@@ -43,6 +45,26 @@ for this simulation. Both commands require fresh output filenames.
 | --- | --- |
 | Mac, Windows or Linux with Python 3.8+ | Repeat a trusted command, read reports and generate offline dashboards. |
 | Prepared x86-64 Linux host with AVX2 and Bazel | Run the pinned Rattle stack test, save a report and verify the live integration. |
+
+## Check setup
+
+From a trusted Testkit checkout in Linux or WSL2, point to the **inner** Rattle folder.
+
+```sh
+python3 -I -B check_setup.py --workspace "$HOME/rattle-check/rattle/rattle"
+```
+
+If you already exported `RATTLE_DIR`, run `python3 -I -B check_setup.py`.
+An explicit workspace takes precedence. The check looks for `bazel` on PATH,
+`MODULE.bazel`, the stack target's BUILD file and an executable `build/rattle`.
+It only inspects local file metadata. It never downloads dependencies, runs
+workspace code or starts a build. Exit 0 means the prerequisites were found.
+Exit 1 lists setup fixes. Invalid arguments exit 2.
+
+This check cannot establish binary compatibility or test success. For the
+separate live suite, set `RATTLE_DIR` to the same trusted workspace and run
+`python3 verify_live.py`. Review the [upstream build guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md)
+if you do not have a built checkout.
 
 ## Reproduce a stack bug locally
 
@@ -119,7 +141,7 @@ python3 testkit.py --runs 5 --case-id stack-linux --json-report before.json \
 
 Use a non-sensitive label. Testkit stores it in JSON as `case_id` and leaves it out of the HTML. Start with an ASCII letter or digit and use up to 64 ASCII letters, digits, dots, underscores or hyphens. The option requires a real command and a JSON report.
 
-Both comparison and dashboard history require identical, case-sensitive IDs or all reports unlabeled. Mixing labels or omitting one returns status 2. Older unlabeled reports still work together. Labels are supplied by you and cannot verify the underlying commands or environment.
+Both comparison and dashboard history require identical, case-sensitive IDs or all reports unlabeled. Mixing labels or omitting one returns status 2. Older unlabeled reports still work together. If any report includes a Bazel `target`, every report must include the same target, even if the case IDs match. Labels are supplied by you and cannot verify the underlying commands or environment.
 
 Compare the observed failure rates.
 
@@ -178,7 +200,7 @@ file with no scripts, external assets or uploads. Choose a new output filename e
   slowest attempt. Missing times are unavailable. No time is inferred from the exit code.
 - To compare a series, use `python3 dashboard.py before.json after.json -o history.html`.
   Pass reports oldest first for the same target. The viewer uses completed counts
-  and marks early stops. Reports omit target names, so verify the order and target yourself.
+  and marks early stops. Plain Testkit reports omit target names. The CI adapter records them. Verify the order and conditions yourself.
 - [Simulated reports](#see-the-failure-in-your-browser) are labelled and cannot be combined with command reports.
 
 ### Reproduce an intermittent failure

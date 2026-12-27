@@ -63,11 +63,18 @@ b { display:inline-block; min-width:51px; padding:3px 10px; border-radius:7px;
 .fail b { color:var(--fail); background:#ffebe5 }
 .track,i { display:block; height:8px; border-radius:5px; background:#e8eeee }
 i { background:#239a80 }
+.cases { overflow-x:auto; margin-top:16px }
+.cases th:last-child { width:auto }
+.cases code { overflow-wrap:anywhere; font-size:13px }
+.cases tbody th { min-width:145px }
+.cases td { min-width:86px }
+.cases b { margin:2px 0 }
+.unknown b { color:var(--muted); background:#e8eeee }
 @media(max-width:670px) {
   .overview { grid-template-columns:1fr }
   .metrics div { padding:10px }
   th,td { padding:10px 4px; font-size:14px }
-  tr > :last-child { display:none }
+  .attempts tr > :last-child { display:none }
   header div { font-size:16px }
 }
 @media print {
@@ -85,7 +92,7 @@ i { background:#239a80 }
 $history
 $panels
 <p>Each attempt reflects a command exit code. A failure can come from setup, a build or a test.
-For Rattle, check the Bazel output to confirm which tests ran. Reports omit the command and target.</p>
+For Rattle, check the Bazel output to confirm which tests ran. This view omits the original command and target label.</p>
 </main>
 </body>
 </html>

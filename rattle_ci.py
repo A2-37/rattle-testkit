@@ -8,13 +8,14 @@ import subprocess
 import sys
 import tempfile
 
+import stack_cases
 from compare_reports import read_report
 from dashboard import render
 
 
 ROOT = Path(__file__).resolve().parent
 TARGETS = {
-    "stack": "//tests/runner/stack:stack_test",
+    "stack": stack_cases.TARGET,
     "memory": "//bootstrap/image:memory_test",
 }
 ATTEMPTS = 3
@@ -42,6 +43,12 @@ def measure(workspace, target, testkit, label):
                 raise ValueError("unconfirmed result")
         if proc.returncode != int(data["failed"] > 0):
             raise ValueError("unexpected Testkit exit")
+        if target == stack_cases.TARGET:
+            rows = record.with_suffix(".cases").read_text(encoding="utf-8").splitlines()
+            if len(rows) != len(runs):
+                raise ValueError("incomplete case records")
+            for run, row in zip(runs, rows):
+                run["stack_cases"] = json.loads(row)
         data["target"] = target
         return clean(data, target)
 
@@ -55,7 +62,13 @@ def clean(data, target):
     for run in data["runs"]:
         if run["exit_code"] not in (0, 3) or "seconds" not in run:
             raise ValueError("incompatible evidence")
-        result["runs"].append({k: run[k] for k in ("run", "seconds", "exit_code")})
+        item = {k: run[k] for k in ("run", "seconds", "exit_code")}
+        if target == stack_cases.TARGET and "stack_cases" in run:
+            cases = run["stack_cases"]
+            if cases is not None:
+                stack_cases.validate(cases, run["exit_code"])
+            item["stack_cases"] = cases
+        result["runs"].append(item)
     return result
 
 
@@ -78,6 +91,15 @@ def summarize(current, previous, source, logs):
         total = len(report["runs"])
         lines.append(f'| {label} | {report["failed"]}/{total} | '
                      f'{report["failed"] / total:.1%} | {failures} |')
+    if current["target"] == stack_cases.TARGET:
+        lines.extend(["", "#### Stack case results", ""])
+        for run in current["runs"]:
+            cases = run.get("stack_cases")
+            detail = "Case evidence unavailable"
+            if cases:
+                failed = [name for name in stack_cases.CASES if cases[name] == "fail"]
+                detail = "Failed " + ", ".join(f"`{n}`" for n in failed) if failed else "All four cases passed"
+            lines.append(f'- Attempt {run["run"]} — {detail}')
     higher = previous is not None and fraction(current) > fraction(previous)
     if higher:
         lines.extend(["", "**Observed failure rate increased.** Investigate before merging."])
