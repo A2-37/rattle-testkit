@@ -5,6 +5,7 @@ from statistics import median
 from string import Template
 import sys
 
+import stack_cases
 from compare_reports import matching_cases, read_report
 
 
@@ -137,15 +138,54 @@ def panel(report, index):
 </section>"""
 
 
+def stack_history(reports):
+    """Only fixed labels reach HTML. Keep unobserved cases separate from passes."""
+    if not any("stack_cases" in run for report in reports for run in report["runs"]):
+        return ""
+    headings = []
+    rows = {name: [] for name in stack_cases.CASES}
+    missing = False
+    for i, report in enumerate(reports, 1):
+        headings.append(f'<th scope="col">Report {i}</th>')
+        for name in stack_cases.CASES:
+            badges = []
+            for run in report["runs"]:
+                cases = run.get("stack_cases")
+                if cases is None:
+                    missing = True
+                    status = "unknown"
+                else:
+                    status = cases[name]
+                label = {"pass": "Pass", "fail": "Fail", "unknown": "N/A"}[status]
+                badges.append(f'<span class="{status}"><b>{label}</b></span>')
+            rows[name].append('<td>' + " ".join(badges) + '</td>')
+    body = "".join(f'<tr><th scope="row"><code>{name}</code></th>{"".join(cells)}</tr>'
+                   for name, cells in rows.items())
+    warning = ('<p class="warning">N/A means case evidence unavailable. '
+               'Check the original runner log.</p>' if missing else "")
+    return f"""
+<section aria-labelledby="stack-heading">
+  <h2 id="stack-heading">Stack case history</h2>
+  <p>Each badge represents one attempt in run order. Target results appear below.</p>
+  {warning}
+  <div class="cases" tabindex="0" role="region" aria-label="Stack cases by report">
+    <table aria-label="Stack cases">
+      <thead><tr><th scope="col">Case</th>{"".join(headings)}</tr></thead>
+      <tbody>{body}</tbody>
+    </table>
+  </div>
+</section>"""
+
+
 def render(reports):
     if len({report["demo"] for report in reports}) != 1:
         raise ValueError("cannot mix simulated and real reports")
     if not matching_cases(reports):
-        raise ValueError("case IDs must match")
+        raise ValueError("case IDs and targets must match")
     template = Template(Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8"))
     return template.substitute(
         source="Simulated demo" if reports[0]["demo"] else "Command results",
-        history=history(reports),
+        history=history(reports) + stack_history(reports),
         panels="".join(panel(report, i) for i, report in enumerate(reports, 1)),
     )
 
@@ -160,7 +200,7 @@ def main():
     try:
         page = render([read_report(path, allow_demo=True) for path in args.reports])
     except (ValueError, OSError, OverflowError, RecursionError):
-        parser.error("use consistent Testkit reports, all real or all simulated, with matching case IDs or none")
+        parser.error("use consistent Testkit reports, all real or all simulated, with matching case IDs and targets or none")
     try:
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(page)

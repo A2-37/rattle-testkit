@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import sys
 
+import stack_cases
 from testkit import valid_case_id
 
 
@@ -26,6 +27,11 @@ def read_report(path, *, allow_demo=False):
         raise ValueError("expected a real report")
     if "case_id" in data and (data["demo"] or not valid_case_id(data["case_id"])):
         raise ValueError("invalid case ID")
+    if "target" in data:
+        target = data["target"]
+        if (data["demo"] or not isinstance(target, str) or not target
+                or not target.isprintable() or any(c.isspace() for c in target)):
+            raise ValueError("invalid target")
     runs = data.get("runs")
     if not isinstance(runs, list) or not runs:
         raise ValueError("no completed runs")
@@ -38,6 +44,11 @@ def read_report(path, *, allow_demo=False):
             raise ValueError("invalid run sequence")
         if type(run.get("exit_code")) is not int:
             raise ValueError("invalid exit code")
+        if "stack_cases" in run:
+            if data.get("target") != stack_cases.TARGET:
+                raise ValueError("unexpected case evidence")
+            if run["stack_cases"] is not None:
+                stack_cases.validate(run["stack_cases"], run["exit_code"])
         seconds = run.get("seconds", 0)
         if type(seconds) not in (int, float) or seconds < 0 or not math.isfinite(seconds):
             raise ValueError("invalid duration")
@@ -57,7 +68,7 @@ def read_report(path, *, allow_demo=False):
 
 def matching_cases(reports):
     # Older reports lack IDs. Never silently mix them with labeled data.
-    return len({report.get("case_id") for report in reports}) == 1
+    return len({(r.get("case_id"), r.get("target")) for r in reports}) == 1
 
 
 def read_counts(path):
@@ -77,7 +88,7 @@ def main():
         except (OSError, ValueError, RecursionError, OverflowError):
             parser.error(f"{name} must be a readable, consistent, non-demo Testkit report")
     if not matching_cases(reports):
-        parser.error("case IDs must match across all reports or be omitted from all")
+        parser.error("case IDs and targets must each match across all reports or be omitted from all")
     rates = []
     for name, data in zip(("Baseline", "Candidate"), reports):
         failed, total = data["failed"], len(data["runs"])

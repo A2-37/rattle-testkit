@@ -1,0 +1,31 @@
+{
+  "demo": false,
+  "result": "ALL PASS",
+  "passed": 2,
+  "failed": 0,
+  "target": "//tests/runner/stack:stack_test",
+  "runs": [
+    {
+      "run": 1,
+      "exit_code": 0,
+      "seconds": 14.80753721900004,
+      "stack_cases": {
+        "stack::joins_threads": "pass",
+        "stack::tests::starts_empty": "pass",
+        "stack::tests::reads_private_fields": "pass",
+        "stack::tests::nested::calls_both_impls_through_dyn": "pass"
+      }
+    },
+    {
+      "run": 2,
+      "exit_code": 0,
+      "seconds": 2.5857847660000175,
+      "stack_cases": {
+        "stack::joins_threads": "pass",
+        "stack::tests::starts_empty": "pass",
+        "stack::tests::reads_private_fields": "pass",
+        "stack::tests::nested::calls_both_impls_through_dyn": "pass"
+      }
+    }
+  ]
+}
