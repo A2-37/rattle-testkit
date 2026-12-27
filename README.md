@@ -1,8 +1,12 @@
 # Rattle Testkit
 
-**Run Rattle tests, find the case that failed, and check whether a fix holds across repeated runs.**
+**An independent testing toolkit for QA engineers and developers working with [Anthropic’s Rattle](https://github.com/anthropics/rattle).**
 
-Rattle Testkit is an independent Python toolkit for QA engineers and developers working with [Anthropic’s Rattle](https://github.com/anthropics/rattle). It checks your setup, repeats Bazel tests, compares JSON reports and builds offline HTML dashboards. You can also repeat any trusted command that returns zero on success.
+Use Testkit to check your development environment, run Bazel tests repeatedly and compare results before and after a code change. Save the results as JSON for CI or open an offline HTML dashboard to see when a failure first appeared and whether it came back.
+
+**New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
+
+**Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). The stack dashboard shows individual cases. For other Bazel targets, the general runner reports each command’s outcome.
 
 ## Choose a starting point
 
@@ -258,6 +262,18 @@ directory. Attempts 2, 3 and 5 deliberately exit with code 7. The test checks
 that Testkit returns status 1 and that the dashboard shows a 60% failure rate,
 the next pass on attempt 4 and a longest failure streak of two. This verifies
 the reporting pipeline without claiming a defect in Rattle.
+
+## Help expand test coverage
+
+Testkit uses one reporting workflow for local testing and CI. These are proposed extensions. They are not available as automated checks yet.
+
+| Area | What a new check should tell you |
+| --- | --- |
+| Compatibility | Did a new Rattle revision change a required tool, target or report format? |
+| Proof regressions | Did a previously accepted example stop proving, or did a deliberately invalid example start passing? |
+| Performance | Did the same workload slow down across comparable runs on the same machine? |
+
+To [propose a check](CONTRIBUTING.md), include a small example and describe how to distinguish a regression from a setup or build failure.
 
 ## Test the toolkit
 
