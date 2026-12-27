@@ -39,6 +39,7 @@ jobs:
           cp -R -- "$PACKAGE/." "$RATTLE_DIR/projects/$PROJECT/"
       - uses: ./testkit
         with:
+          diagnose: 'true'
           workspace: ${{ env.RATTLE_DIR }}
           project: ${{ inputs.package }}/testkit.json
           output: ${{ runner.temp }}/project-report
@@ -54,3 +55,4 @@ jobs:
             ${{ runner.temp }}/project-report/dashboard.html
             ${{ runner.temp }}/project-report/junit.xml
             ${{ runner.temp }}/project-report/summary.md
+            ${{ runner.temp }}/project-report/diagnostics.json

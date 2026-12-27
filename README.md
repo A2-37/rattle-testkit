@@ -12,6 +12,8 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 
 **Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). [Test your own Rattle library](examples/projects/README.md) with a public case list, a CI action and individual results in HTML and JUnit.
 
+**Did a test actually run?** Add [`--diagnose`](RATTLE_CI.md#identify-the-failing-stage) to `rattle_ci.py` to distinguish setup, compilation, contract verification and runtime failures. It records Bazel's exit code separately and keeps incomplete samples out of comparisons.
+
 ## Choose a starting point
 
 | What do you want to do? | Start here | What you need |

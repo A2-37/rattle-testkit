@@ -85,6 +85,10 @@ Expect exit **2** and no completed sample. Inspect the local compiler diagnostic
 
 Only these three fields are accepted. Use 1–64 ASCII characters for the ID, starting with a letter or digit and continuing with letters, digits, dots, underscores or hyphens. Use a local `//package:test` label up to 256 characters with letters, digits, underscores and hyphens in each component. List 1–128 unique names up to 160 characters each, made of ASCII identifiers separated by `::`. Maximum file size is 32 KiB. Names, target and ID are public. Never put secrets in them.
 
+## How do I tell which stage failed?
+
+Add `--diagnose` to `check_admission` or `check_packing` when running the exercises above. Use a new output directory. The changed boundary produces `runtime_failure` with case evidence. The failed packing theorem produces `verification_failure` with no completed sample. See [diagnostic categories and limits](../../RATTLE_CI.md#identify-the-failing-stage).
+
 ## What does the report prove?
 
 - **0** means all three uncached target attempts passed. **1** means completed evidence includes a target failure or timeout. **2** means setup, evidence or reporting failed. Check stderr and local Bazel diagnostics.
@@ -100,6 +104,7 @@ The [composite action](../../action.yml) uses the same command on a prepared Lin
 ```yaml
 - uses: karthik1219/rattle-testkit@REPLACE_WITH_REVIEWED_COMMIT_SHA
   with:
+    diagnose: 'true'
     workspace: ${{ vars.RATTLE_DIR }}
     project: projects/admission/testkit.json
     output: ${{ runner.temp }}/report

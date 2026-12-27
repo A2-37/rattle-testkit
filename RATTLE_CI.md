@@ -64,6 +64,50 @@ Use `--target memory` to reproduce the hosted target instead. Do not compare
 different targets. Use `python3 verify_live.py` separately for the full release
 suite. Do not attach private logs to an issue.
 
+## Identify the failing stage
+
+Use `--diagnose` with the CI adapter to answer two questions. Did the selected test target run? If the build stopped first, which stage failed? Start from the Testkit root with a prepared, trusted workspace and a fresh output directory.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --target stack --diagnose --output stack-diagnostics
+```
+
+For a project, follow the [starter setup](examples/projects/README.md#prepare-a-disposable-workspace), then run the following command. The [evidence lab](docs/community/LABS.md) explains how to introduce one defect at a time in disposable copies.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --diagnose \
+  --project examples/projects/packing/testkit.json --output packing-diagnostics
+```
+
+Read `summary.md` or the GitHub job summary. The separate `diagnostics.json` contains a schema version and a list per measured sample. The following example shows one entry from `samples.candidate`.
+
+```json
+{"run": 1, "kind": "verification_failure", "bazel_exit_code": 1}
+```
+
+| Diagnostic kind | Required observation | Next step |
+| --- | --- | --- |
+| `setup_failure` | Missing workspace module, launch failure, or matching Bazel loading or analysis abort | Check the workspace, executable, package, target and dependencies. |
+| `compilation_failure` | A linked Rattle compilation action failed | Check names, types and the first local compiler diagnostic. |
+| `verification_failure` | Only linked Rattle theorem or verdict actions failed with ordinary tool errors | Inspect the failed obligation, proof and assumptions. A failed proof step alone cannot establish that the contract is false. |
+| `build_failure` | The target failed to build but the stage is ambiguous or unsupported | Inspect the local build. Keep this result out of test counts. |
+| `no_tests` | Bazel reported `NO_TESTS_FOUND` and exit 4 after a successful target build | Select a test target. |
+| `runtime_failure` | One matching uncached `FAILED` result and exit 3 | Check the affected attempt and cases. This identifies the test phase, without attributing the failure to an assertion. |
+| `test_timeout` | One matching uncached `TIMEOUT` result and exit 3 | Inspect the target deadline. A timed-out case can instead belong to a failed target. |
+| `passed` | One matching uncached `PASSED` result and exit 0 | Check case availability separately. |
+| `process_timeout` | The collector's Bazel deadline expired | No final Bazel exit was observed. A partial event file cannot establish a test result. |
+| `unverified` | Missing, contradictory, malformed, cached or unsupported event evidence | Reproduce privately and inspect the toolchain and event format. |
+
+**What gets saved.** A complete sample keeps the existing reports and exit codes 0 or 1. Any incomplete attempt invalidates the sample, even with a later pass. The check exits 2 and writes only the diagnostics and summary for the affected sample. No candidate, rate, comparison, dashboard or JUnit results are produced for it. A failed fresh baseline stops the candidate. A saved baseline has no new attempts. Never pass `diagnostics.json` to `--baseline` or the dashboard.
+
+The raw Bazel exit is null for a process that never starts or exceeds the collector deadline. A missing workspace module produces a top-level `setup_failure` and an empty `samples.setup` list. Invalid arguments, invalid project files, bad saved baselines and output errors can prevent writing diagnostics entirely.
+
+**How the stage is determined.** This mode reads the structured events from the same Bazel invocation. It checks the requested target pattern, target completion, final exit and end of the event stream. For builds it matches the target's failed action references by label, configuration and output. Rattle can check the same source in multiple actions. A compilation error in one crate can therefore also fail its theorem step. A direct compilation failure takes precedence within that crate. Conflicting stages in different crates fall back to a general build failure. A contracts-only action is ambiguous.
+
+These rules follow the pinned [compile actions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bazel/rules.bzl) and [proof actions](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bazel/proofs.bzl). They assume trusted projects. Other Bazel versions, wrappers or custom actions can provide insufficient evidence. No localized console text, arbitrary action names, paths or raw events are copied into diagnostics.
+
+**CI and privacy.** Set `diagnose: 'true'` in the composite action's `with` block. The [example workflow](examples/projects/check-project.yml) enables it and retains the diagnostics file. This mode suppresses raw tool output. To investigate further, repeat the trusted Bazel command locally in private. Use a distinct output folder for any rerun. Existing CLI invocations without this flag keep their reporting behavior. The generic `testkit.py` still records command exits only.
+
 ## Understand the result
 
 - **0** means every candidate attempt passed.

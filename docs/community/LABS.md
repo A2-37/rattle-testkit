@@ -68,6 +68,29 @@ python3 rattle_ci.py --workspace "$RATTLE_DIR" --target stack --output stack-che
 
 The setup check inspects prerequisites only. The CI adapter collects three attempts. Inspect the target outcomes and all four cases. If evidence is missing, report that limitation even if the target passed. The separate live-enabled Python suite exercises the stack command twice. It does not establish full case coverage by itself.
 
+## Lab 5 • Did the test run?
+
+Start with the [two starter libraries](COOKBOOK.md) in a disposable workspace. Set `RATTLE_DIR` to its inner module. Work only in the disposable copies under `projects/`. Keep the original tests, contract and manifests unchanged.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --diagnose \
+  --project examples/projects/packing/testkit.json --output packing-control
+```
+
+Check all three attempts in `diagnostics.json`. Use one change at a time and a different output directory on every run. Restore the source after each experiment. For admission, switch the project argument to `examples/projects/admission/testkit.json`.
+
+| Change | Expected diagnostic | Bazel exit | CI exit |
+| --- | --- | ---: | ---: |
+| Original packing library | `passed` | 0 | 0 |
+| Use a copy of the manifest naming a nonexistent package | `setup_failure` on a loading abort | 1 | 2 |
+| Change the packing body to `missing_name / 10` | `compilation_failure` | 1 | 2 |
+| Change only the packing body to `items / 11` | `verification_failure` | 1 | 2 |
+| Change admission to `inside <= capacity` | `runtime_failure`, only the at-capacity test fails | 3 | 1 |
+
+The same Bazel exit can occur at three different stages. The adapter uses structured action evidence. It cannot determine why a theorem failed. Check the diagnostic locally before claiming that an obligation is false. The diagnostic mode suppresses raw logs. A missing event or a process deadline produces no completed sample. A build failure of unknown origin stays a build failure.
+
+Run `python3 -m unittest -v test_failure_stages` for synthetic event exercises without a compiler. These checks include target and process timeouts. Neither timeout is a live compiler observation.
+
 ## Developer experiments to review before running
 
 These source-reviewed experiments extend the [two live starter projects](COOKBOOK.md). The built-in target choices are stack and bootstrap memory. For compatible Rattle runner targets, use `--project` with an exact case list. The general CLI reports command exits. Keep unrelated targets separate.

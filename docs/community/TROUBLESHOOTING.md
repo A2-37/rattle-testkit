@@ -16,6 +16,10 @@ Start with the earliest place where the observation differed from your expectati
 | A retry passes but CI still fails | Read all attempts | A verified unsuccessful attempt makes the CI command exit 1. The comparison command exits 1 only for an increased failure rate. |
 | macOS stays queued or is cancelled | Did GitHub start any test steps? | Check runner availability and annotations. Retry an allocation failure without changing test expectations. |
 
+## Where did the run stop?
+
+Use [Evidence lab 5](LABS.md) to try `--diagnose`. Inspect `summary.md` and `diagnostics.json`. A compilation or proof failure has no test rate. A runtime failure has a completed Bazel test result. Keep incomplete samples out of the dashboard and rerun privately to inspect the original tool output.
+
 ## What can I share?
 
 Use public names only. Review JSON, XML, HTML and summaries before publication. Retain private paths, raw logs, credentials, Bazel events, caches and compilers on the trusted host. If a reproduction needs sensitive inputs, substitute a small public example and label it synthetic.
