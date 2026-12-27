@@ -1,16 +1,41 @@
 # Rattle Testkit
 
-**Does the same test sometimes pass and sometimes fail?** Rattle Testkit helps QA engineers and developers spot inconsistent results by running the same test command several times and showing each outcome.
+**Run Rattle tests, find the case that failed, and check whether a fix holds across repeated runs.**
 
-Designed for projects using [Rattle](https://github.com/anthropics/rattle), a programming language that lets developers prove properties of their code. This independent Python tool works with any command that returns zero on success. It checks repeatability and does not verify proofs.
+Rattle Testkit is an independent Python toolkit for QA engineers and developers working with [Anthropic’s Rattle](https://github.com/anthropics/rattle). It checks your setup, repeats Bazel tests, compares JSON reports and builds offline HTML dashboards. You can also repeat any trusted command that returns zero on success.
 
-[Check setup](#check-setup) · [Run a Rattle target](#run-a-real-rattle-test) · [View a dashboard](#view-rattle-results-offline) · [Investigate a CI failure](RATTLE_CI.md) · [Compare runs](#compare-two-reports) · [Contribute](CONTRIBUTING.md)
+## Choose a starting point
 
-**See a real Rattle failure without building the compiler.** [Explore six recorded stack runs](examples/stack-history/README.md). One case failed in both runs after a deliberate defect, then passed twice after the fix. Generate the offline dashboard with one Python command.
+| What do you want to do? | Start here | What you need |
+| --- | --- | --- |
+| Investigate a real, recorded failure | [Explore six stack runs](#find-the-failing-case) | Python 3.8+ |
+| See how a passing retry can hide a failure | [Try the simulation](#try-it-in-30-seconds) | Python 3.8+ |
+| Run tests against your own checkout | [Check setup](#check-setup) and [run a target](#run-a-real-rattle-test) | Prepared Linux or WSL2 build |
+| Check a change before merging | [Compare reports](#compare-two-reports) or [investigate a CI failure](RATTLE_CI.md) | Reports from the same test |
+| Cover another part of Rattle | [Choose a Bazel target](#choose-a-bazel-target) | Prepared Rattle build |
+
+## Find the failing case
+
+With Git and Python installed, run these commands once. On Windows, use `py` in place of `python3`. The reports are included in the repository, so you can start without a Rattle compiler.
+
+```sh
+git clone https://github.com/karthik1219/rattle-testkit.git
+cd rattle-testkit
+python3 dashboard.py examples/stack-history/baseline.json examples/stack-history/regression.json examples/stack-history/recovery.json -o history.html
+```
+
+Open `history.html` and find the row ending in `calls_both_impls_through_dyn`. Use a fresh output filename if you repeat the command.
+
+| What changed? | Original | Deliberate defect | After restoring the code |
+| --- | --- | --- | --- |
+| Dynamic dispatch case | 2 passes | 2 failures | 2 passes |
+| Other three cases combined | 6 passes | 6 passes | 6 passes |
+
+One push increased the recorded stack length by two. [See how the test caught it](examples/stack-history/README.md). This dashboard replays recorded results. To collect new results for all four stack cases, follow the [live stack guide](RATTLE_CI.md#use-an-existing-linux-or-wsl2-build).
 
 ## Try it in 30 seconds
 
-With Python 3.8+ installed, run these commands in a terminal. No Rattle installation or extra packages are needed for the demo.
+If you already cloned the repository, run only the last command from its root. This simulation uses Python 3.8+ and the standard library. The mixed result is intentional and the demo exits 0.
 
 ```sh
 git clone https://github.com/karthik1219/rattle-testkit.git
@@ -84,6 +109,28 @@ python3 dashboard.py broken.json fixed.json -o stack-example.html
 ```
 
 Expect three passes each for control and fixed, with the failure rate falling from 3/3 to 0/3. Run `python3 -m unittest test_testkit.TestKit.test_stack_example_rejects_only_the_known_defect` to check the messages and all nine exit codes automatically. The fixture is deterministic and does not measure flakiness or Rattle proof correctness.
+
+## Choose a Bazel target
+
+The [CI adapter](rattle_ci.py) supports the stack and bootstrap memory targets. The general CLI can repeat other Bazel test targets and report their exit codes. Detailed case history is specific to the pinned stack example.
+
+| Test area | Target | What the result covers |
+| --- | --- | --- |
+| [Stack](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/stack/BUILD.bazel) | `//tests/runner/stack:stack_test` | Language-level stack tests on a built compiler |
+| [Bootstrap memory](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/bootstrap/image/BUILD.bazel) | `//bootstrap/image:memory_test` | Rust memory routines used during bootstrap |
+| [Test dependencies](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/checked/BUILD.bazel) | `//tests/runner/checked:checked_test` | Additional runner target to try locally |
+| [Headers](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/headers/BUILD.bazel) | `//tests/runner/headers:headers_test` | Additional runner target to try locally |
+| [Program variants](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/BUILD.bazel) | `//tests/programs:variants_test` | Upstream checks for expected rejection of deliberate defects |
+
+For example, to try the checked target with a trusted, prepared workspace, set `RATTLE_DIR` to the inner Rattle directory and run from the Testkit root.
+
+```sh
+python3 testkit.py --runs 2 --case-id runner-checked --json-report checked.json --rattle-dir "$RATTLE_DIR" --rattle-target //tests/runner/checked:checked_test
+```
+
+Use a distinct case ID and filename for each target. The last three entries are examples from the pinned upstream build definitions. Their presence here does not establish live compatibility. For variants, the upstream wrapper should succeed when the [expected rejections](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/programs/README.md) occur. Investigate any nonzero wrapper exit. Testkit does not verify proofs or identify the cause of a failure on its own.
+
+**Contribute a test case.** Start with the [contributor guide](CONTRIBUTING.md). Include the Rattle revision, target, expected result and a small reproducible example. Show what should pass and what should fail. Remove private paths and secrets before sharing evidence.
 
 ## Run a real Rattle test
 
@@ -231,6 +278,8 @@ RATTLE_DIR=/path/to/checkout/rattle python3 verify_live.py
 ```
 
 ### Verified on Ubuntu under WSL2
+
+The [December 26 verification of PR #40](https://github.com/karthik1219/rattle-testkit/pull/40#issuecomment-8111149436) passed 46 tests with zero skips. All five live stack runs passed using the existing compiler with test-result caching disabled. These results apply to the revisions in that report. Formal proofs were not rechecked.
 
 The strict release check passed **25 tests with zero skips** on 2026-12-25. Two additional uncached runs produced a standard report and another two produced a timed report. Both reports recorded zero failures.
 
