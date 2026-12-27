@@ -1,0 +1,41 @@
+name: Testing recipe
+description: Propose a reproducible example for the Rattle Testkit cookbook.
+title: "Recipe: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a public example and safe placeholders. Omit personal paths, secrets, raw logs and binaries.
+  - type: textarea
+    id: question
+    attributes:
+      label: What should a reader be able to test?
+      description: State the expected behavior, prerequisites, revisions and target.
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: What evidence is available?
+      options:
+        - Proposed exercise
+        - Source review or upstream fixture
+        - Synthetic reproduction
+        - Recorded results
+        - Live verification
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Control, deliberate change and repair
+      description: Describe the smallest safe reproduction and which case should remain healthy.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed outcomes
+      description: Identify the build diagnostic, target outcome or case result. State what remains unverified.
+    validations:
+      required: true

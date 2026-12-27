@@ -1,0 +1,23 @@
+# Troubleshooting
+
+Start with the earliest place where the observation differed from your expectation. Use the [cookbook](COOKBOOK.md) to reproduce one small case.
+
+| Symptom | Check first | Action |
+| --- | --- | --- |
+| WSL cannot find the workspace | Is this the inner directory containing `MODULE.bazel`? | Run from the Linux shell. Use Linux paths. The starter preparation script instead takes the outer Git clone. |
+| Setup check passes but Bazel fails | The setup check inspects metadata only | Check the local toolchain, dependencies, available memory and the first build diagnostic. |
+| No completed candidate and CI exits 2 | Setup, build, event collection or reporting may have failed | Check for a matching uncached result and a writable, new output directory. Ignore incomplete output. Inspect the actual proof diagnostic before reporting a contract failure. |
+| An older report shows N/A for test failures and timeouts | Look for `runs[].outcome` | Keep the measured rate. Never infer a timeout from exit 3 or duration. |
+| A case timed out but target timeouts show zero | Compare the per-case entry with the Bazel target verdict | A project case can time out inside a target marked `fail`. Count the failure once at target level. |
+| The entire Bazel target timed out | Look for a matching `TIMEOUT` event and exit 3 | The target outcome is `timeout` and case evidence is unavailable. A collector deadline instead invalidates the sample. |
+| A passing target shows N/A for its cases | Check the expected names and local log freshness | Require an exact case list, matching footer and fresh, matching local log up to 64 KiB. Extra diagnostic lines may prevent parsing. Keep the target verdict and report the gap. |
+| JUnit shows just one test in a suite | Check whether `case_results` is null | That record represents the target. Do not count it as an observed case. |
+| A saved baseline is rejected | Check the target, case ID, names and report completeness | Use the same manifest and measurement scope. Never strip labels to force a comparison. |
+| A retry passes but CI still fails | Read all attempts | A verified unsuccessful attempt makes the CI command exit 1. The comparison command exits 1 only for an increased failure rate. |
+| macOS stays queued or is cancelled | Did GitHub start any test steps? | Check runner availability and annotations. Retry an allocation failure without changing test expectations. |
+
+## What can I share?
+
+Use public names only. Review JSON, XML, HTML and summaries before publication. Retain private paths, raw logs, credentials, Bazel events, caches and compilers on the trusted host. If a reproduction needs sensitive inputs, substitute a small public example and label it synthetic.
+
+For a reproducible issue, include the revisions, host type, test target, intended behavior, observed layer, control and smallest safe reproduction. See [reporting guidance](../../SUPPORT.md).

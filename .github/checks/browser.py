@@ -1,4 +1,4 @@
-"""Smoke-test a generated page using the hosted Ubuntu runner's ChromeDriver."""
+"""Smoke-test the dashboard and offline guide using the hosted Ubuntu runner's ChromeDriver."""
 import json
 from pathlib import Path
 import subprocess
@@ -14,6 +14,36 @@ def webdriver(path, data=None, method=None):
                       headers={"Content-Type": "application/json"})
     with urlopen(request, timeout=30) as response:
         return json.load(response)["value"]
+
+
+GUIDE_CHECK = """
+    const click = i => {
+        document.querySelector('[data-answer="' + i + '"]').click();
+        return document.getElementById('feedback').textContent;
+    };
+    const answers = click(0).startsWith('This control') && click(3).startsWith('Correct.');
+    const links = Array.from(document.querySelectorAll('nav a'));
+    const views = links.every(link => {
+        link.click();
+        window.dispatchEvent(new Event('hashchange'));
+        return document.querySelector('section:not([hidden])').id === link.hash.slice(1)
+            && document.documentElement.scrollWidth <= innerWidth;
+    });
+    const terms = {recipes: 'boundary', symptoms: 'WSL', keywords: 'ghost', areas: 'arrays'};
+    const filters = Object.entries(terms).every(([id, term]) => {
+        const box = document.getElementById(id);
+        const rows = document.querySelectorAll('[data-search="' + id + '"] tbody tr');
+        const search = text => {
+            box.value = text;
+            box.dispatchEvent(new Event('input'));
+            return Array.from(rows).filter(row => !row.hidden).length;
+        };
+        const count = search(term);
+        return count > 0 && count < rows.length && search('no_such_row_987') === 0
+            && !document.getElementById(id + '-empty').hidden && search('') === rows.length;
+    });
+    return [answers, links.length, views, filters];
+"""
 
 
 def check(page):
@@ -44,6 +74,14 @@ def check(page):
             if values != [3, 1, 3, True, "Simulated demo"]:
                 raise RuntimeError(f"Unexpected dashboard at {width}px: {values}")
             print(f"Dashboard filter and layout passed at {width}px")
+        guide = Path(__file__).resolve().parents[2] / "docs/community/index.html"
+        for width in (1024, 375):
+            webdriver(base + "/window/rect", {"width": width, "height": 800})
+            webdriver(base + "/url", {"url": guide.as_uri()})
+            values = webdriver(base + "/execute/sync", {"args": [], "script": GUIDE_CHECK})
+            if values != [True, 8, True, True]:
+                raise RuntimeError(f"Unexpected guide at {width}px: {values}")
+            print(f"Guide exercise, navigation, filters and layout passed at {width}px")
     finally:
         webdriver(base, method="DELETE")
 
