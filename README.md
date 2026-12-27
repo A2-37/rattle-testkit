@@ -6,12 +6,14 @@ Use Testkit to check your development environment, run Bazel tests repeatedly an
 
 **New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
 
-**Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). The stack dashboard shows individual cases. For other Bazel targets, the general runner reports each command’s outcome.
+**Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). [Test your own Rattle library](examples/projects/README.md) with a public case list, a CI action and individual results in HTML and JUnit.
 
 ## Choose a starting point
 
 | What do you want to do? | Start here | What you need |
 | --- | --- | --- |
+| Catch a boundary error in a library | [Admission example](examples/projects/README.md#how-do-i-catch-an-off-by-one-error) | Existing Linux or WSL2 build |
+| Diagnose an unsatisfied contract | [Packing example](examples/projects/README.md#what-does-a-rejected-contract-look-like) | Existing Linux or WSL2 build |
 | Investigate a real, recorded failure | [Explore six stack runs](#find-the-failing-case) | Python 3.8+ |
 | See how a passing retry can hide a failure | [Try the simulation](#try-it-in-30-seconds) | Python 3.8+ |
 | Run tests against your own checkout | [Check setup](#check-setup) and [run a target](#run-a-real-rattle-test) | Prepared Linux or WSL2 build |
@@ -116,7 +118,7 @@ Expect three passes each for control and fixed, with the failure rate falling fr
 
 ## Choose a Bazel target
 
-The [CI adapter](rattle_ci.py) supports the stack and bootstrap memory targets. It records `pass`, `fail` or `timeout` for each verified attempt. A Bazel test failure and a test timeout can both return 3. The general CLI, including `testkit.py --rattle-target`, records exit codes alone. Detailed case history is specific to the pinned stack example.
+The [CI adapter](rattle_ci.py) supports the stack and bootstrap memory targets and [project manifests](examples/projects/README.md#how-do-i-use-my-own-tests). It records `pass`, `fail` or `timeout` for each verified attempt. A Bazel test failure and a test timeout can both return 3. The general CLI, including `testkit.py --rattle-target`, records exit codes alone. The adapter captures case history for the pinned stack and explicitly configured Rattle runner targets.
 
 [Try a synthetic failure, timeout and recovery](RATTLE_CI.md#try-a-timeout-report-offline) with Python alone. To collect live outcomes from an existing build, follow the [CI walkthrough](RATTLE_CI.md#use-an-existing-linux-or-wsl2-build).
 

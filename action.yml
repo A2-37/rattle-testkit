@@ -1,0 +1,39 @@
+name: Rattle project case history
+description: Check a trusted Rattle test target in an existing Bazel workspace
+inputs:
+  workspace:
+    description: Path to the prepared Bazel module
+    required: true
+  project:
+    description: Path to the reviewed Testkit project JSON
+    required: true
+  output:
+    description: New directory for sanitized JSON, JUnit, HTML and Markdown
+    required: true
+  baseline:
+    description: Optional previous candidate JSON for this project
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Check three uncached attempts
+      shell: bash
+      env:
+        MODULE_DIR: ${{ inputs.workspace }}
+        MANIFEST: ${{ inputs.project }}
+        REPORT_DIR: ${{ inputs.output }}
+        PREVIOUS: ${{ inputs.baseline }}
+      run: |
+        args=()
+        if [[ -n "$PREVIOUS" ]]; then
+          args=(--baseline "$PREVIOUS")
+        fi
+        # Only the sanitized job summary leaves the runner. Keep raw tool output private.
+        if python3 "$GITHUB_ACTION_PATH/rattle_ci.py" --workspace "$MODULE_DIR" \
+            --project "$MANIFEST" --output "$REPORT_DIR" "${args[@]}" >/dev/null 2>&1; then
+          echo "All target attempts passed. See the job summary for case availability."
+        else
+          status=$?
+          echo "Rattle check failed. See the summary or reproduce locally with the same project file."
+          exit "$status"
+        fi

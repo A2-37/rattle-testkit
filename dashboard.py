@@ -155,25 +155,33 @@ def panel(report, index):
 </section>"""
 
 
-def stack_history(reports):
-    """Only fixed labels reach HTML. Keep unobserved cases separate from passes."""
-    if not any("stack_cases" in run for report in reports for run in report["runs"]):
+def case_history(reports):
+    """Use only validated public names. Never interpolate log lines."""
+    project = "case_names" in reports[0]
+    if project:
+        for report in reports:
+            outcome_counts(report)
+    names = reports[0].get("case_names", stack_cases.CASES)
+    field = "case_results" if project else "stack_cases"
+    title = "Project" if project else "Stack"
+    if not any(field in run for report in reports for run in report["runs"]):
         return ""
     headings = []
-    rows = {name: [] for name in stack_cases.CASES}
+    rows = {name: [] for name in names}
     missing = False
     for i, report in enumerate(reports, 1):
         headings.append(f'<th scope="col">Report {i}</th>')
-        for name in stack_cases.CASES:
+        for name in names:
             badges = []
             for run in report["runs"]:
-                cases = run.get("stack_cases")
+                cases = run.get(field)
                 if cases is None:
                     missing = True
                     status = "unknown"
                 else:
                     status = cases[name]
-                label = {"pass": "Pass", "fail": "Fail", "unknown": "N/A"}[status]
+                label = {"pass": "Pass", "fail": "Fail", "unknown": "N/A",
+                         "timeout": "Case timeout", "ignored": "Ignored"}[status]
                 badges.append(f'<span class="{status}"><b>{label}</b></span>')
             rows[name].append('<td>' + " ".join(badges) + '</td>')
     body = "".join(f'<tr><th scope="row"><code>{name}</code></th>{"".join(cells)}</tr>'
@@ -182,11 +190,11 @@ def stack_history(reports):
                'Check the original runner log.</p>' if missing else "")
     return f"""
 <section aria-labelledby="stack-heading">
-  <h2 id="stack-heading">Stack case history</h2>
+  <h2 id="stack-heading">{title} case history</h2>
   <p>Each badge represents one attempt in run order. Target results appear below.</p>
   {warning}
-  <div class="cases" tabindex="0" role="region" aria-label="Stack cases by report">
-    <table aria-label="Stack cases">
+  <div class="cases" tabindex="0" role="region" aria-label="{title} cases by report">
+    <table aria-label="{title} cases">
       <thead><tr><th scope="col">Case</th>{"".join(headings)}</tr></thead>
       <tbody>{body}</tbody>
     </table>
@@ -202,7 +210,7 @@ def render(reports):
     template = Template(Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8"))
     return template.substitute(
         source="Simulated demo" if reports[0]["demo"] else "Command results",
-        history=history(reports) + stack_history(reports),
+        history=history(reports) + case_history(reports),
         panels="".join(panel(report, i) for i, report in enumerate(reports, 1)),
     )
 

@@ -1,0 +1,22 @@
+// Count complete ten-item boxes. Leftovers stay on the shelf.
+#[total]
+pub fn boxes(items: u8) -> u8
+    ensures { result ≡ items / 10 }
+{
+    items / 10
+}
+
+#[test]
+fn partial_box() {
+    assert_eq!(boxes(9), 0);
+}
+
+#[test]
+fn exact_box() {
+    assert_eq!(boxes(10), 1);
+}
+
+#[test]
+fn largest_order() {
+    assert_eq!(boxes(255), 25);
+}

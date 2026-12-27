@@ -34,7 +34,7 @@ def outcome(events, target, code, *, details=None):
 
 
 def main():
-    workspace, target, record = sys.argv[1:]
+    workspace, target, record, *names = sys.argv[1:]
     with tempfile.TemporaryDirectory() as folder:
         events = Path(folder).resolve() / "events.json"
         command = ["bazel", "test", "--nocache_test_results", "--flaky_test_attempts=1",
@@ -52,12 +52,13 @@ def main():
             verdict = "Bazel command timed out"
         except (OSError, ValueError, KeyError, AttributeError, TypeError):
             verdict = "Bazel or event stream unavailable"
-        if target == stack_cases.TARGET and verdict in ("pass", "fail", "timeout"):
+        if (names or target == stack_cases.TARGET) and verdict in ("pass", "fail", "timeout"):
             cases = None
             if verdict != "timeout":
-                cases = stack_cases.collect(workspace, details, code, started_ns)
+                cases = stack_cases.collect(workspace, details, code, started_ns,
+                                            target, names or None)
             if cases is None:
-                print("Warning: stack case evidence unavailable for this attempt.", flush=True)
+                print("Warning: runner case evidence unavailable for this attempt.", flush=True)
             with Path(record).with_suffix(".cases").open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(cases) + "\n")
     with Path(record).open("a", encoding="utf-8") as stream:

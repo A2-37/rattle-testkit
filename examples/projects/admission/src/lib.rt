@@ -1,0 +1,19 @@
+// An event may admit one more guest only below capacity.
+pub fn can_enter(inside: u8, capacity: u8) -> bool {
+    inside < capacity
+}
+
+#[test]
+fn last_place() {
+    assert!(can_enter(9, 10));
+}
+
+#[test]
+fn at_capacity() {
+    assert!(!can_enter(10, 10));
+}
+
+#[test]
+fn over_capacity() {
+    assert!(!can_enter(11, 10));
+}
