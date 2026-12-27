@@ -1,0 +1,5 @@
+{
+  "case_id": "admission-v1",
+  "target": "//projects/admission:admission_test",
+  "case_names": ["admission::last_place", "admission::at_capacity", "admission::over_capacity"]
+}

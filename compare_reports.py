@@ -8,14 +8,8 @@ from pathlib import Path
 import sys
 
 import stack_cases
+from project_cases import unique_fields, validate_project
 from testkit import valid_case_id
-
-
-def unique_fields(pairs):
-    fields = dict(pairs)
-    if len(fields) != len(pairs):
-        raise ValueError("duplicate JSON field")
-    return fields
 
 
 def verified_outcome(verdict, code):
@@ -29,6 +23,17 @@ def verified_outcome(verdict, code):
 def outcome_counts(report):
     """Validate Bazel verdicts together. Older reports have none to count."""
     runs = report["runs"]
+    if "case_names" in report:
+        validate_project(report)
+        for run in runs:
+            if "stack_cases" in run or "case_results" not in run or "outcome" not in run:
+                raise ValueError("incomplete project evidence")
+            if run["case_results"] is not None:
+                if run["outcome"] == "timeout":
+                    raise ValueError("unexpected case evidence for timeout")
+                stack_cases.validate(run["case_results"], run["exit_code"], report["case_names"])
+    elif any("case_results" in run for run in runs):
+        raise ValueError("missing project identity")
     if not any("outcome" in run for run in runs):
         return None
     if "target" not in report:
@@ -94,7 +99,8 @@ def read_report(path, *, allow_demo=False):
 
 def matching_cases(reports):
     # Older reports lack IDs. Never silently mix them with labeled data.
-    return len({(r.get("case_id"), r.get("target")) for r in reports}) == 1
+    return len({(r.get("case_id"), r.get("target"), frozenset(r.get("case_names", [])))
+                for r in reports}) == 1
 
 
 def read_counts(path):

@@ -1,0 +1,56 @@
+# Copy into a trusted private repository's .github/workflows/ directory.
+# Provision a disposable runner with a prepared module and a reviewed checkout
+# of Testkit in ./testkit inside the caller's repository.
+name: Check a Rattle project
+on:
+  workflow_call:
+    inputs:
+      project:
+        type: string
+        required: true
+      package:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: [self-hosted, linux, rattle]
+    env:
+      RATTLE_DIR: ${{ vars.RATTLE_DIR }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Stage one trusted package in a fresh module
+        env:
+          PACKAGE: ${{ inputs.package }}
+          PROJECT: ${{ inputs.project }}
+        run: |
+          set -eu
+          [[ "$PROJECT" =~ ^[a-z][a-z0-9_]*$ ]]
+          test -x "$RATTLE_DIR/build/rattle"
+          mkdir -p "$RATTLE_DIR/projects"
+          mkdir "$RATTLE_DIR/projects/$PROJECT"
+          cp -R -- "$PACKAGE/." "$RATTLE_DIR/projects/$PROJECT/"
+      - uses: ./testkit
+        with:
+          workspace: ${{ env.RATTLE_DIR }}
+          project: ${{ inputs.package }}/testkit.json
+          output: ${{ runner.temp }}/project-report
+      - name: Keep only the reports
+        if: success() || failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: rattle-${{ inputs.project }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/project-report/candidate.json
+            ${{ runner.temp }}/project-report/dashboard.html
+            ${{ runner.temp }}/project-report/junit.xml
+            ${{ runner.temp }}/project-report/summary.md

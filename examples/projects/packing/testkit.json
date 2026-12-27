@@ -1,0 +1,5 @@
+{
+  "case_id": "packing-v1",
+  "target": "//projects/packing:packing_test",
+  "case_names": ["packing::partial_box", "packing::exact_box", "packing::largest_order"]
+}

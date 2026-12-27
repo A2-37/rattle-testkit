@@ -1,5 +1,17 @@
 # Investigate a Rattle test regression
 
+## Track cases in your project
+
+Use [the two example packages](examples/projects/README.md) to try a boundary regression and a rejected contract. For your own trusted runner target, provide the project file alongside the prepared module.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --project path/to/testkit.json --output project-results
+```
+
+The [GitHub action](action.yml) accepts the same workspace, project, output and optional baseline. Project reports include a public `case_id`, `target` and `case_names`. Every attempt has a verified target `outcome` and a `case_results` map or null. A case timeout can belong to a failed target. A target timeout has no case breakdown. A build failure without a verified test result cannot produce a sample.
+
+Compare only like-for-like reports. A project baseline must match all three identity fields before any execution. The built-in stack and memory modes accept unlabeled baselines only. The [project guide](examples/projects/README.md#what-does-the-report-prove) explains the JUnit fallback and format limits.
+
 ## What runs on a pull request
 
 Open **Checks → Rattle bootstrap memory test**. The [workflow](.github/workflows/rattle.yml)
