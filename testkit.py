@@ -2,9 +2,14 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
+
+
+def valid_case_id(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value) is not None
 
 
 def main():
@@ -19,6 +24,8 @@ def main():
                         help="Bazel workspace for --rattle-target (defaults to current directory)")
     parser.add_argument("--json-report", type=Path, metavar="FILE",
                         help="save exit statuses to a new file without command or output")
+    parser.add_argument("--case-id", metavar="ID",
+                        help="store a non-sensitive label in JSON for matching real reports")
     parser.add_argument("--include-timings", action="store_true",
                         help="include elapsed seconds for each real run in --json-report")
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -27,6 +34,12 @@ def main():
         parser.error("--fail-fast and --include-timings require a real command")
     if args.include_timings and not args.json_report:
         parser.error("--include-timings requires --json-report")
+    if args.case_id is not None:
+        if args.demo or not args.json_report:
+            parser.error("--case-id requires a real command and --json-report")
+        if not valid_case_id(args.case_id):
+            parser.error("--case-id needs 1-64 ASCII letters, digits, dots, underscores or "
+                         "hyphens, starting with a letter or digit")
     cmd = args.command
     if cmd and cmd[0] == "--":
         cmd = cmd[1:]
@@ -88,6 +101,8 @@ def main():
     if args.json_report:
         report = {"demo": args.demo, "result": label, "passed": passed,
                   "failed": completed - passed, "runs": statuses}
+        if args.case_id is not None:
+            report["case_id"] = args.case_id
         if args.fail_fast:
             report["requested_runs"] = args.runs
         try:
