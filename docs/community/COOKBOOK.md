@@ -14,6 +14,7 @@ Choose a question, then check the expected observation before running the exampl
 | Bring my own library | [Declare a project](../../examples/projects/README.md#how-do-i-use-my-own-tests) | Check one target and its entire public list of cases | Prepared host |
 | Compare revisions | [Use a saved baseline](../../RATTLE_CI.md#use-an-existing-linux-or-wsl2-build) | Check identity first. Compare under the same conditions | Prepared host |
 | Report to CI with JUnit | [Composite action and workflow](../../examples/projects/README.md#how-do-i-run-this-in-ci) | Each candidate attempt produces one suite. Missing detail falls back to the target | Prepared host |
+| Distinguish setup, compilation, contract verification and runtime failure | [Evidence lab 5](LABS.md) | Enable `--diagnose` and compare structured evidence for each stage | Live · Rattle |
 | Diagnose a missing result | [Troubleshooting](TROUBLESHOOTING.md) | Identify which layer produced evidence and where it stopped | Any host |
 
 ## QA path • Find a defect without changing the tests

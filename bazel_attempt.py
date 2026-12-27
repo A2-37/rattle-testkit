@@ -6,6 +6,8 @@ import sys
 import tempfile
 import time
 
+from failure_stages import Evidence, RUNTIME
+from project_cases import unique_fields
 import stack_cases
 
 
@@ -34,24 +36,36 @@ def outcome(events, target, code, *, details=None):
 
 
 def main():
-    workspace, target, record, *names = sys.argv[1:]
+    diagnose = sys.argv[1] == "--diagnose"
+    workspace, target, record, *names = sys.argv[2:] if diagnose else sys.argv[1:]
     with tempfile.TemporaryDirectory() as folder:
         events = Path(folder).resolve() / "events.json"
         command = ["bazel", "test", "--nocache_test_results", "--flaky_test_attempts=1",
                    "--build_event_json_file=" + str(events), target]
         verdict = "Bazel did not start"
-        code = 2
+        code = None
+        kind = "setup_failure"
         details = {}
         started_ns = time.time_ns()
         try:
-            # Bazel diagnostics stay in the job log. Never upload the event stream.
-            code = subprocess.run(command, cwd=workspace, timeout=3600).returncode
+            # Keep compiler output and Bazel events out of public diagnostics.
+            options = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL} if diagnose else {}
+            code = subprocess.run(command, cwd=workspace, timeout=3600, **options).returncode
+            kind = "unverified"
             with events.open(encoding="utf-8") as stream:
-                verdict = outcome((json.loads(line) for line in stream), target, code, details=details)
+                hook = unique_fields if diagnose else None
+                rows = (json.loads(line, object_pairs_hook=hook) for line in stream)
+                evidence = Evidence()
+                verdict = outcome(evidence.observe(rows) if diagnose else rows, target, code, details=details)
+                if diagnose:
+                    kind = evidence.classify(target, code, verdict)
         except subprocess.TimeoutExpired:
             verdict = "Bazel command timed out"
-        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            kind = "process_timeout"
+        except (OSError, ValueError, KeyError, AttributeError, TypeError, RecursionError):
             verdict = "Bazel or event stream unavailable"
+        if diagnose:
+            verdict = RUNTIME.get(kind, kind)
         if (names or target == stack_cases.TARGET) and verdict in ("pass", "fail", "timeout"):
             cases = None
             if verdict != "timeout":
@@ -62,7 +76,8 @@ def main():
             with Path(record).with_suffix(".cases").open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(cases) + "\n")
     with Path(record).open("a", encoding="utf-8") as stream:
-        stream.write(verdict + "\n")
+        value = json.dumps({"kind": kind, "bazel_exit_code": code}) if diagnose else verdict
+        stream.write(value + "\n")
     print(f"Bazel exit {code}, evidence: {verdict}", flush=True)
     if verdict in ("pass", "fail", "timeout"):
         return code

@@ -10,6 +10,9 @@ inputs:
   output:
     description: New directory for sanitized JSON, JUnit, HTML and Markdown
     required: true
+  diagnose:
+    description: Set to true for sanitized Bazel failure stages and raw exit codes
+    default: 'false'
   baseline:
     description: Optional previous candidate JSON for this project
     default: ''
@@ -22,11 +25,15 @@ runs:
         MODULE_DIR: ${{ inputs.workspace }}
         MANIFEST: ${{ inputs.project }}
         REPORT_DIR: ${{ inputs.output }}
+        DIAGNOSE: ${{ inputs.diagnose }}
         PREVIOUS: ${{ inputs.baseline }}
       run: |
         args=()
+        if [[ "$DIAGNOSE" == true ]]; then
+          args+=(--diagnose)
+        fi
         if [[ -n "$PREVIOUS" ]]; then
-          args=(--baseline "$PREVIOUS")
+          args+=(--baseline "$PREVIOUS")
         fi
         # Only the sanitized job summary leaves the runner. Keep raw tool output private.
         if python3 "$GITHUB_ACTION_PATH/rattle_ci.py" --workspace "$MODULE_DIR" \

@@ -11,6 +11,7 @@ import tempfile
 import stack_cases
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
+from failure_stages import IncompleteSample, RUNTIME, checked_attempt, describe
 from project_cases import read_project, unique_fields, write_junit
 
 
@@ -22,18 +23,23 @@ TARGETS = {
 ATTEMPTS = 3
 
 
-def measure(workspace, target, testkit, label, project=None):
+def measure(workspace, target, testkit, label, project=None, diagnostics=None):
     """Keep incomplete results and Bazel's event stream out of history."""
     names = project["case_names"] if project else []
+    flags = ["--diagnose"] if diagnostics is not None else []
     print(f"Running {label} for {target}", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         record = Path(tmp) / "outcomes"
         report = Path(tmp) / "report.json"
+        # The generic runner counts adapter errors as nonzero commands. Its
+        # intermediate rate must not appear as a test rate in diagnostic mode.
+        options = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL} if flags else {}
         proc = subprocess.run([
             sys.executable, str(testkit), "--runs", str(ATTEMPTS),
             "--include-timings", "--json-report", str(report), "--",
-            sys.executable, str(ROOT / "bazel_attempt.py"), str(workspace), target, str(record), *names,
-        ])
+            sys.executable, str(ROOT / "bazel_attempt.py"), *flags,
+            str(workspace), target, str(record), *names,
+        ], **options)
         data = read_report(report)
         outcomes = record.read_text(encoding="utf-8").splitlines()
         runs = data["runs"]
@@ -41,12 +47,19 @@ def measure(workspace, target, testkit, label, project=None):
             raise ValueError("incomplete sample")
         if data.get("target", target) != target:
             raise ValueError("unexpected Testkit target")
+        if proc.returncode != int(data["failed"] > 0):
+            raise ValueError("unexpected Testkit exit")
+        if diagnostics is not None:
+            rows = [checked_attempt(json.loads(line, object_pairs_hook=unique_fields), run)
+                    for line, run in zip(outcomes, runs)]
+            if any(row["kind"] not in RUNTIME for row in rows):
+                raise IncompleteSample(rows)
+            diagnostics[label] = rows
+            outcomes = [RUNTIME[row["kind"]] for row in rows]
         for run, outcome in zip(runs, outcomes):
             if run.get("outcome", outcome) != outcome:
                 raise ValueError("conflicting attempt outcomes")
             run["outcome"] = verified_outcome(outcome, run["exit_code"])
-        if proc.returncode != int(data["failed"] > 0):
-            raise ValueError("unexpected Testkit exit")
         if "case_id" in data or "case_names" in data:
             raise ValueError("unexpected identity in command report")
         if project:
@@ -152,6 +165,14 @@ def announce(message, error=None):
             print(f"::error title=Rattle Bazel check::{error}")
 
 
+def save_diagnostics(folder, samples):
+    payload = {"schema": 1, "samples": samples}
+    if "setup" in samples:
+        payload["kind"] = "setup_failure"
+    (folder / "diagnostics.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return "\n".join(describe(name, rows) for name, rows in samples.items())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, required=True, help="inner Rattle directory")
@@ -159,23 +180,28 @@ def main():
     selection.add_argument("--target", choices=TARGETS, default="stack")
     selection.add_argument("--project", type=Path, help="trusted project JSON with public case names")
     parser.add_argument("--output", type=Path, required=True, help="new results folder")
+    parser.add_argument("--diagnose", action="store_true",
+                        help="record sanitized failure stages and raw Bazel exit codes")
     base = parser.add_mutually_exclusive_group()
     base.add_argument("--baseline", type=Path, help="previous candidate.json for the same target")
     base.add_argument("--base-testkit", type=Path, help="trusted base checkout's testkit.py")
     args = parser.parse_args()
     target = TARGETS[args.target]
     logs = os.environ.get("RATTLE_JOB_URL", "")
+    diagnostics = {} if args.diagnose else None
     stage = "project configuration" if args.project else "setup"
     try:
+        if args.output.exists() or args.output.is_symlink():
+            parser.error("choose a new output folder")
         project = read_project(args.project) if args.project else None
         if project:
             target = project["target"]
         stage = "setup"
         workspace = args.workspace.resolve()
         if not (workspace / "MODULE.bazel").is_file():
+            if args.diagnose:
+                raise IncompleteSample([])
             parser.error("expected an inner Rattle workspace with MODULE.bazel")
-        if args.output.exists() or args.output.is_symlink():
-            parser.error("choose a new output folder")
         stage = "baseline"
         previous = None
         source = "saved report"
@@ -183,9 +209,9 @@ def main():
             previous = clean(read_report(args.baseline), target, project)
         elif args.base_testkit:
             source = "fresh run of the base revision"
-            previous = measure(workspace, target, args.base_testkit, "baseline", project)
+            previous = measure(workspace, target, args.base_testkit, "baseline", project, diagnostics)
         stage = "candidate"
-        current = measure(workspace, target, ROOT / "testkit.py", "candidate", project)
+        current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
         stage = "report"
         args.output.mkdir()
         reports = []
@@ -197,8 +223,20 @@ def main():
         if project:
             write_junit(current, args.output / "junit.xml")
         summary, higher = summarize(current, previous, source, logs)
+        if diagnostics:
+            summary += "\n" + save_diagnostics(args.output, diagnostics)
         (args.output / "summary.md").write_text(summary, encoding="utf-8")
-    except (OSError, ValueError, RecursionError, OverflowError):
+    except IncompleteSample as failure:
+        error = f"Unable to verify {stage}. No complete sample."
+        try:
+            args.output.mkdir()
+            summary = save_diagnostics(args.output, {stage: failure.rows})
+            (args.output / "summary.md").write_text(summary, encoding="utf-8")
+        except OSError:
+            summary = describe(stage, failure.rows) + "Unable to save diagnostics."
+        announce(summary, error)
+        return 2
+    except (OSError, ValueError, RecursionError, OverflowError, TypeError, KeyError):
         error = ("Invalid project configuration. Check the target, case ID and public case names."
                  if stage == "project configuration" else
                  f"Unable to verify {stage} for {target}. Check the workspace, Bazel events and logs.")
