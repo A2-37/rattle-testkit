@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 import stack_cases
-from compare_reports import read_report
+from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
 
 
@@ -37,10 +37,12 @@ def measure(workspace, target, testkit, label):
         runs = data["runs"]
         if len(runs) != ATTEMPTS or len(outcomes) != ATTEMPTS:
             raise ValueError("incomplete sample")
+        if data.get("target", target) != target:
+            raise ValueError("unexpected Testkit target")
         for run, outcome in zip(runs, outcomes):
-            expected = {"pass": 0, "fail": 3, "timeout": 3}.get(outcome)
-            if expected != run["exit_code"]:
-                raise ValueError("unconfirmed result")
+            if run.get("outcome", outcome) != outcome:
+                raise ValueError("conflicting attempt outcomes")
+            run["outcome"] = verified_outcome(outcome, run["exit_code"])
         if proc.returncode != int(data["failed"] > 0):
             raise ValueError("unexpected Testkit exit")
         if target == stack_cases.TARGET:
@@ -57,12 +59,15 @@ def clean(data, target):
     """Project validated reports onto the fixed set of public artifact fields."""
     if data.get("target") != target or "requested_runs" in data:
         raise ValueError("incompatible baseline")
+    outcome_counts(data)
     result = {key: data[key] for key in ("result", "passed", "failed", "demo", "target")}
     result["runs"] = []
     for run in data["runs"]:
         if run["exit_code"] not in (0, 3) or "seconds" not in run:
             raise ValueError("incompatible evidence")
         item = {k: run[k] for k in ("run", "seconds", "exit_code")}
+        if "outcome" in run:
+            item["outcome"] = run["outcome"]
         if target == stack_cases.TARGET and "stack_cases" in run:
             cases = run["stack_cases"]
             if cases is not None:
@@ -82,15 +87,20 @@ def summarize(current, previous, source, logs):
         lines.append(f"Baseline source: {source}.")
     else:
         lines.append("First sample. No comparison available.")
-    lines.extend(["", "| Sample | Failed / completed | Failure rate | Failed attempts |",
-                  "| --- | ---: | ---: | --- |"])
+    lines.extend(["", "| Sample | Failed / completed | Failure rate | Test failures | Timeouts | Failed attempts |",
+                  "| --- | ---: | ---: | ---: | ---: | --- |"])
     for label, report in (("Baseline", previous), ("Candidate", current)):
         if report is None:
             continue
-        failures = ", ".join(str(r["run"]) for r in report["runs"] if r["exit_code"]) or "None"
+        counts = outcome_counts(report)
+        split = f'{counts["fail"]} | {counts["timeout"]}' if counts is not None else "N/A | N/A"
+        failures = ", ".join(
+            f'{r["run"]} ({r["outcome"]})' if counts is not None else str(r["run"])
+            for r in report["runs"] if r["exit_code"]) or "None"
         total = len(report["runs"])
         lines.append(f'| {label} | {report["failed"]}/{total} | '
-                     f'{report["failed"] / total:.1%} | {failures} |')
+                     f'{report["failed"] / total:.1%} | {split} | {failures} |')
+    lines.extend(["", "Failure rates include test failures and timeouts. N/A means no recorded Bazel outcomes."])
     if current["target"] == stack_cases.TARGET:
         lines.extend(["", "#### Stack case results", ""])
         for run in current["runs"]:
@@ -163,8 +173,10 @@ def main():
 
     error = None
     if current["failed"]:
-        reason = "Observed failure rate increased" if higher else "Test failures observed"
-        error = f'{reason} for {target}: {current["failed"]}/{len(current["runs"])} failed. {logs}'
+        reason = "Observed failure rate increased" if higher else "Unsuccessful test attempts"
+        counts = outcome_counts(current)
+        detail = f' Test failures: {counts["fail"]}, timeouts: {counts["timeout"]}.' if counts else ""
+        error = f'{reason} for {target}: {current["failed"]}/{len(current["runs"])} failed.{detail} {logs}'
     announce(summary, error)
     return int(bool(error))
 

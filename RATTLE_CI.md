@@ -8,7 +8,8 @@ runs a real Bazel target from the [pinned Rattle source](https://github.com/anth
 It exercises the Testkit subprocess and reporting path without compiling the
 Rattle language. Run the stack test below for language-level evidence.
 
-1. Read the **Summary** for base and candidate failure rates. The candidate is
+1. Read the **Summary** for failure rates, test failure counts, timeout counts
+   and the affected attempt numbers. The candidate is
    GitHub's proposed merge. A main push can provide a saved report for that
    exact base commit. If none is available, the job runs the base copy of
    `testkit.py` on the same runner using the same Bazel adapter.
@@ -65,6 +66,75 @@ suite. Do not attach private logs to an issue.
 Durations include the wrapper, Bazel startup and build work. A fresh base run
 may warm the build cache for the candidate. Only failure rates affect the check.
 
+## Read a verified attempt
+
+`bazel_attempt.py` requires one matching, uncached Bazel `testResult`.
+`rattle_ci.py` checks the verdict against the corresponding Testkit exit
+code and saves it in `runs[].outcome` in `candidate.json` and fresh
+`baseline.json` reports.
+
+| Bazel status | Exit code | JSON outcome | Counts toward `failed` |
+| --- | ---: | --- | --- |
+| `PASSED` | 0 | `pass` | No |
+| `FAILED` | 3 | `fail` | Yes |
+| `TIMEOUT` | 3 | `timeout` | Yes |
+
+The dashboard, CI summary and comparison derive separate test failure
+and timeout counts from these fields. The failure rate, streaks, `result`
+and exit behavior still use all nonzero exits. A later pass shows recovery
+within the sample. It does not erase an earlier timeout.
+
+A **test timeout** requires Bazel's `TIMEOUT` event and exit 3. If the
+**Bazel process** exceeds the adapter's one-hour limit, the check exits 2
+and saves no sample, even if a partial event file exists. Duration and
+exit code alone cannot establish a timeout. Stack timeouts have
+`stack_cases: null` because there is no verified list of completed cases.
+
+Older saved reports with no outcomes still work as baselines. Their
+breakdown is unavailable, shown as **N/A** in the summary. A missing
+verdict on a fresh run, a partially labeled report, an invalid value,
+an outcome without a target, a mismatched exit code or a timeout with
+case results invalidates the sample. Only the three fixed outcome strings
+are copied into public reports. Readers can check consistency but cannot
+authenticate a saved report. Compare reports from trusted sources.
+
+## Try a timeout report offline
+
+From the Testkit root, use new filenames for this synthetic example.
+It exercises the report readers with the CI schema. No Bazel command
+or Rattle compiler runs. The `demo` flag is reserved for Testkit's built-in
+simulation, so this example uses a synthetic target to keep it separate
+from live results.
+
+```bash
+python3 - <<'PY'
+import json
+report = {
+    "demo": False, "target": "//synthetic:example", "result": "MIXED",
+    "passed": 1, "failed": 2,
+    "runs": [
+        {"run": 1, "exit_code": 3, "seconds": 0.5, "outcome": "fail"},
+        {"run": 2, "exit_code": 3, "seconds": 5.0, "outcome": "timeout"},
+        {"run": 3, "exit_code": 0, "seconds": 0.4, "outcome": "pass"},
+    ],
+}
+with open("synthetic.json", "x", encoding="utf-8") as stream:
+    json.dump(report, stream)
+for run in report["runs"]:
+    del run["outcome"]
+with open("legacy.json", "x", encoding="utf-8") as stream:
+    json.dump(report, stream)
+PY
+python3 compare_reports.py legacy.json synthetic.json
+python3 dashboard.py legacy.json synthetic.json -o synthetic.html
+```
+
+Both samples have two nonzero exits in three attempts, so comparison
+returns 0. Open `synthetic.html`. Only report 2 identifies one test
+failure and one timeout. **Failures and timeouts** hides the pass on
+attempt 3. To exercise the adapter's event checks, run
+`python3 -m unittest -v test_rattle_ci`.
+
 ## Find the failing stack case
 
 For the pinned stack target, look under **Stack case history** in the
@@ -85,4 +155,4 @@ different set of names. The JSON field is then `null`. Investigate the
 runner output before claiming individual passes. A confirmed Bazel target
 verdict still controls the exit code. Cached and ambiguous Bazel outcomes
 remain invalid. Legacy stack reports without case data work alongside new
-ones. Memory reports use the existing target-only format.
+ones. Memory reports record target outcomes without stack cases.

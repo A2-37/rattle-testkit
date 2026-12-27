@@ -42,15 +42,20 @@ section { margin:22px 0; padding:clamp(14px,3vw,30px); scroll-margin:12px }
 .legend { font-size:14px }
 .legend span:first-child { color:#80efca }
 .legend span:last-child { color:#ffbca9 }
+.breakdown { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between;
+             margin-top:12px; padding-top:10px; border-top:1px solid #46676a; font-size:14px }
+.breakdown span:first-child { color:#ffbca9 }
+.breakdown span:last-child { color:#ffdc81 }
 .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
 .metrics div { display:flex; flex-direction:column; justify-content:center; padding:12px 16px;
                border-radius:12px; background:#f2f6f5; overflow-wrap:anywhere }
 .metrics strong { font-size:clamp(17px,2.4vw,23px); letter-spacing:-.035em }
 .metrics strong small { font-weight:500 }
-.attempts { position:relative }
-.attempts input { position:absolute; right:101px; top:1px; width:17px; height:17px;
-                  accent-color:var(--pass); cursor:pointer }
-label { position:absolute; right:0; top:2px; font-size:14px; cursor:pointer }
+.attempts { display:flex; flex-wrap:wrap; align-items:center; margin-top:26px; gap:6px }
+.attempts h3 { order:-1; margin:0 auto 0 0 }
+.attempts table { margin-top:6px }
+.attempts input { width:17px; height:17px; accent-color:var(--pass); cursor:pointer }
+label { font-size:14px; cursor:pointer }
 input:checked ~ table .pass { display:none }
 table { border-collapse:collapse; width:100%; font-size:15px; text-align:left }
 th,td { padding:12px 8px; border-bottom:1px solid var(--line) }
@@ -61,6 +66,8 @@ tbody tr:hover { background:#f8fbfa }
 b { display:inline-block; min-width:51px; padding:3px 10px; border-radius:7px;
     color:var(--pass); background:#def7ec; font-size:13px; text-align:center }
 .fail b { color:var(--fail); background:#ffebe5 }
+.timeout b { color:#784400; background:#fff0bf }
+.timeout i { background:#d98a0d }
 .track,i { display:block; height:8px; border-radius:5px; background:#e8eeee }
 i { background:#239a80 }
 .cases { overflow-x:auto; margin-top:16px }
@@ -91,8 +98,10 @@ i { background:#239a80 }
 <h1>Test reliability</h1>
 $history
 $panels
-<p>Each attempt reflects a command exit code. A failure can come from setup, a build or a test.
-For Rattle, check the Bazel output to confirm which tests ran. This view omits the original command and target label.</p>
+<p>Failure rates and streaks include every nonzero exit, including test timeouts.
+Only reports with Bazel outcomes distinguish test failures from timeouts.
+For exit codes alone, check the original output for setup, build or test errors.
+This view omits the original command and target label.</p>
 </main>
 </body>
 </html>

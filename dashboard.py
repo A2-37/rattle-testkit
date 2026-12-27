@@ -6,7 +6,7 @@ from string import Template
 import sys
 
 import stack_cases
-from compare_reports import matching_cases, read_report
+from compare_reports import matching_cases, outcome_counts, read_report
 
 
 def seconds(value):
@@ -48,7 +48,8 @@ def history(reports):
 
 def attempt(run, maximum):
     number, code, elapsed = run["run"], run["exit_code"], run.get("seconds")
-    status = "Fail" if code else "Pass"
+    status = {"pass": "Pass", "fail": "Fail", "timeout": "Timeout"}.get(
+        run.get("outcome"), "Fail" if code else "Pass")
     bar = ""
     if elapsed is not None:
         width = elapsed / maximum if maximum else 0
@@ -65,7 +66,7 @@ def pattern(runs):
     for run in runs:
         if run["exit_code"]:
             if first is None:
-                first = run["run"]
+                first = run
             streak += 1
             longest = max(longest, streak)
         else:
@@ -76,7 +77,8 @@ def pattern(runs):
         return ""
     following = (f"Next pass on #{recovery}." if recovery is not None
                  else "No later pass recorded.")
-    return (f'<p class="pattern">First failure on #{first}. {following} '
+    event = "timeout" if first.get("outcome") == "timeout" else "failure"
+    return (f'<p class="pattern">First {event} on #{first["run"]}. {following} '
             f'Longest failure streak: {longest}.</p>')
 
 
@@ -93,6 +95,19 @@ def panel(report, index):
     if slowest:
         peak += f' <small>#{slowest}</small>'
     status = "Mixed results" if failed and passed else "All failed" if failed else "All passed"
+    counts = outcome_counts(report)
+    breakdown = ""
+    nonzero = "failed"
+    if counts is not None:
+        nonzero = "unsuccessful"
+        if counts["timeout"] == total:
+            status = "All timed out"
+        elif counts["timeout"] and not passed:
+            status = "Failures and timeouts"
+        breakdown = (f'<div class="breakdown"><span>Test failures: {counts["fail"]}</span>'
+                     f'<span>Timeouts: {counts["timeout"]}</span></div>')
+    elif "target" in report:
+        breakdown = '<small>Bazel outcomes unavailable. Results reflect exit codes only.</small>'
     note = ""
     if requested > total:
         note = f'<p class="warning">Stopped early after {total} of {requested} requested attempts.</p>'
@@ -105,8 +120,9 @@ def panel(report, index):
     rows = "".join(attempt(run, maximum) for run in runs)
     toggle = ""
     if passed and failed:
+        label = "Failures and timeouts" if counts and counts["timeout"] else "Failures only"
         toggle = (f'<input id="failed-{index}" type="checkbox">'
-                  f'<label for="failed-{index}">Failures only</label>')
+                  f'<label for="failed-{index}">{label}</label>')
     return f"""
 <section id="report-{index}" aria-labelledby="title-{index}">
   <div class="heading"><h2 id="title-{index}">Report {index}</h2><span>{status}</span></div>
@@ -115,7 +131,8 @@ def panel(report, index):
     <div class="outcome">
       <small>Observed failure rate</small><strong>{rate(report):.1%}</strong>
       <div class="split" style="--share:{passed / total:.5%}"></div>
-      <div class="legend"><span>{passed} passed</span><span>{failed} failed</span></div>
+      <div class="legend"><span>{passed} passed</span><span>{failed} {nonzero}</span></div>
+      {breakdown}
     </div>
     <div class="metrics">
       <div><small>Completed</small><strong>{total}</strong></div>

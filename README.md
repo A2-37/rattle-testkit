@@ -116,7 +116,9 @@ Expect three passes each for control and fixed, with the failure rate falling fr
 
 ## Choose a Bazel target
 
-The [CI adapter](rattle_ci.py) supports the stack and bootstrap memory targets. The general CLI can repeat other Bazel test targets and report their exit codes. Detailed case history is specific to the pinned stack example.
+The [CI adapter](rattle_ci.py) supports the stack and bootstrap memory targets. It records `pass`, `fail` or `timeout` for each verified attempt. A Bazel test failure and a test timeout can both return 3. The general CLI, including `testkit.py --rattle-target`, records exit codes alone. Detailed case history is specific to the pinned stack example.
+
+[Try a synthetic failure, timeout and recovery](RATTLE_CI.md#try-a-timeout-report-offline) with Python alone. To collect live outcomes from an existing build, follow the [CI walkthrough](RATTLE_CI.md#use-an-existing-linux-or-wsl2-build).
 
 | Test area | Target | What the result covers |
 | --- | --- | --- |
@@ -180,6 +182,8 @@ Add `--json-report FILE` before the command separator to any run. Pick a new fil
 ```
 
 The report omits commands, paths, environment variables and program output. Terminal logs may still contain sensitive information. Review them before sharing. A report error returns status 2. A command that cannot start produces no report. Demo reports carry `"demo": true`.
+
+Reports from `rattle_ci.py` also include a Bazel `target` and an `outcome` on each new attempt. `failed` still counts all nonzero exits. The dashboard and comparison show separate test failure and timeout counts when available. Older reports without outcomes retain their original rates. No exit code by itself identifies a timeout.
 
 ### Compare two reports
 
@@ -245,7 +249,8 @@ On Windows, use `py` instead of `python3`. The viewer is one self-contained HTML
 file with no scripts, external assets or uploads. Choose a new output filename each time.
 
 - Select **Failures only** on a mixed report to find the failed attempts and exit codes.
-  Confirm in the Bazel log whether the build failed or a Rattle test actually ran.
+  With verified timeouts the filter reads **Failures and timeouts** and keeps both kinds of nonzero attempts visible.
+  With exit codes alone, check the Bazel log to see whether a test actually ran.
 - The first attempt may include a cold build. The median and maximum use all
   measured attempts, including the first and any failures. Ties show the first
   slowest attempt. Missing times are unavailable. No time is inferred from the exit code.

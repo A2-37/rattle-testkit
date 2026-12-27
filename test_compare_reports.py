@@ -56,6 +56,48 @@ class CompareReports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_counts(self.candidate)
 
+    def test_same_rate_different_bazel_outcomes_and_legacy_history(self):
+        runs = [{"run": 1, "exit_code": 0}, {"run": 2, "exit_code": 3}]
+        data = dict(self.report, target="//example:test", runs=runs)
+        self.baseline.write_text(json.dumps(data))
+        runs[0]["outcome"] = "pass"
+        runs[1]["outcome"] = "timeout"
+        self.candidate.write_text(json.dumps(data))
+        output = self.compare(0)
+        self.assertIn("Bazel outcomes unavailable", output)
+        self.assertIn("Test failures: 0, timeouts: 1", output)
+        runs[1]["outcome"] = "fail"
+        self.baseline.write_text(json.dumps(data))
+        output = self.compare(0)
+        self.assertIn("Test failures: 1, timeouts: 0", output)
+        self.assertIn("Test failures: 0, timeouts: 1", output)
+        self.assertIn("equal", output)
+
+    def test_reject_invalid_partial_or_contradictory_outcomes(self):
+        invalid = (None, True, [], {}, "TIMEOUT", "private", "pass", "missing")
+        pairs = [("pass", bad) for bad in invalid] + [("timeout", "fail"), ("fail", "timeout")]
+        for first, second in pairs:
+            with self.subTest(first=first, second=second):
+                runs = [{"run": 1, "exit_code": 0, "outcome": first}, {"run": 2, "exit_code": 3}]
+                if second != "missing":
+                    runs[1]["outcome"] = second
+                self.candidate.write_text(json.dumps(dict(self.report, target="//example:test", runs=runs)))
+                with self.assertRaises(ValueError):
+                    read_counts(self.candidate)
+                self.assertNotIn("private", self.compare(2))
+        runs = [{"run": 1, "exit_code": 0, "outcome": "pass"},
+                {"run": 2, "exit_code": 7, "outcome": "timeout"}]
+        self.candidate.write_text(json.dumps(dict(self.report, target="//example:test", runs=runs)))
+        with self.assertRaises(ValueError):
+            read_counts(self.candidate)
+
+    def test_outcomes_require_a_bazel_target(self):
+        runs = [{"run": 1, "exit_code": 0, "outcome": "pass"},
+                {"run": 2, "exit_code": 3, "outcome": "timeout"}]
+        self.candidate.write_text(json.dumps(dict(self.report, runs=runs)))
+        with self.assertRaises(ValueError):
+            read_counts(self.candidate)
+
     def test_completed_fail_fast_does_not_warn(self):
         data = dict(self.report, requested_runs=2)
         self.candidate.write_text(json.dumps(data), encoding="utf-8")
