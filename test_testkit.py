@@ -159,6 +159,38 @@ raise SystemExit(int(n == 1))
             self.assertEqual(testkit.main(), 2)
             self.assertIn("Bazelisk", report.call_args[0][0])
 
+    def test_case_id_is_opt_in_and_validated_before_launch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cmd = ("--", sys.executable, "-c", "open('ran', 'w').close()", "private")
+            report = ("--json-report", "out.json")
+            for label in ("", "a/b", ".hidden", "two words", "x" * 65, "é"):
+                self.invoke("--case-id", label, *report, *cmd, cwd=folder, expected=2)
+            self.invoke("--case-id", "stack", *cmd, cwd=folder, expected=2)
+            self.invoke("--case-id", "stack", *report, "--demo", cwd=folder, expected=2)
+            self.assertFalse((Path(folder) / "ran").exists())
+            label = "Stack_1." + "x" * 56
+            self.invoke("--case-id", label, *report, *cmd, cwd=folder)
+            raw = (Path(folder) / "out.json").read_text()
+            self.assertEqual(json.loads(raw)["case_id"], label)
+            self.assertNotIn("private", raw)
+
+    def test_stack_example_rejects_only_the_known_defect(self):
+        fixture = SCRIPT.parent / "examples" / "stack_check.py"
+        with tempfile.TemporaryDirectory() as folder:
+            for version in ("broken", "control", "fixed"):
+                with self.subTest(version=version):
+                    code = int(version == "broken")
+                    report = Path(folder) / (version + ".json")
+                    output = self.invoke("--runs", "3", "--case-id", "python-stack",
+                                         "--json-report", str(report), "--", sys.executable,
+                                         str(fixture), version, expected=code)
+                    diagnostic = ("LIFO violation: expected [3, 2, 1], got [1, 2, 3]"
+                                  if code else "LIFO order verified")
+                    self.assertEqual(output.count(diagnostic), 3)
+                    data = json.loads(report.read_text())
+                    self.assertEqual(data["case_id"], "python-stack")
+                    self.assertEqual([run["exit_code"] for run in data["runs"]], [code] * 3)
+
     def test_private_mixed_report(self):
         with tempfile.TemporaryDirectory() as folder:
             program = ("from pathlib import Path; p = Path('counter'); "
@@ -196,9 +228,9 @@ raise SystemExit(int(n == 1))
         root = Path(os.environ["RATTLE_DIR"]).resolve()
         self.assertTrue((root / "tests/runner/stack/BUILD.bazel").is_file(), str(root))
         result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--runs", "2", "--", "bazel", "test",
-             "--nocache_test_results", "//tests/runner/stack:stack_test"],
-            cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            [sys.executable, str(SCRIPT), "--runs", "2", "--rattle-dir", str(root),
+             "--rattle-target", "//tests/runner/stack:stack_test"],
+            cwd=SCRIPT.parent, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
             timeout=3600,
         )
         self.assertEqual(result.returncode, 0, result.stdout)

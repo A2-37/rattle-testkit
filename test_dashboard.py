@@ -120,6 +120,19 @@ raise SystemExit(7 if number in (2, 3, 5) else 0)
         self.report = demo
         self.assertIn("Simulated demo", self.invoke())
 
+    def test_history_requires_consistent_labels(self):
+        other = self.root / "another.json"
+        other.write_text(json.dumps(self.data), encoding="utf-8")
+        self.data["case_id"] = "private-label"
+        self.write()
+        for label in (None, "different"):
+            if label:
+                other.write_text(json.dumps(dict(self.data, case_id=label)), encoding="utf-8")
+            self.assertIn("case IDs", self.invoke(other, expected=2))
+            self.assertFalse(self.output.exists())
+        other.write_text(json.dumps(self.data), encoding="utf-8")
+        self.assertNotIn("private-label", self.invoke(other))
+
     def test_reject_malformed_and_inconsistent_reports_before_writing(self):
         for raw in ("{", '{"demo":false,"demo":true}', json.dumps(dict(self.data, failed=4)),
                     json.dumps(self.data).replace('"seconds": 9', '"seconds": NaN')):

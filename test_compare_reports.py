@@ -41,11 +41,33 @@ class CompareReports(unittest.TestCase):
                 self.assertIn("1/2 failed (50.00%)", output)
                 self.assertIn(change, output)
 
+    def test_case_ids_checked_before_printing_rates(self):
+        labeled = dict(self.report, case_id="stack-1")
+        self.baseline.write_text(json.dumps(labeled), encoding="utf-8")
+        for data in [self.report, dict(self.report, case_id="Stack-1")]:
+            self.candidate.write_text(json.dumps(data), encoding="utf-8")
+            output = self.compare(2)
+            self.assertIn("case IDs", output)
+            self.assertNotIn("Baseline:", output)
+        self.candidate.write_text(json.dumps(labeled), encoding="utf-8")
+        self.assertIn("equal", self.compare(0))
+        for bad in (None, True, [], "", "a/b", "x" * 65):
+            self.candidate.write_text(json.dumps(dict(labeled, case_id=bad)), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                read_counts(self.candidate)
+
+    def test_completed_fail_fast_does_not_warn(self):
+        data = dict(self.report, requested_runs=2)
+        self.candidate.write_text(json.dumps(data), encoding="utf-8")
+        self.assertNotIn("stopped early", self.compare(0))
+
     def test_accepts_one_completed_failure(self):
         data = dict(self.report, runs=[{"run": 1, "exit_code": -9}], requested_runs=10,
                     passed=0, result="ALL FAIL")
         self.candidate.write_text(json.dumps(data), encoding="utf-8")
-        self.assertIn("1/1 failed (100.00%)", self.compare(1))
+        output = self.compare(1)
+        self.assertIn("1/1 failed (100.00%)", output)
+        self.assertIn("Candidate stopped early after 1 of 10", output)
 
     def test_rejects_demo_and_inconsistent_data(self):
         for change in ({"demo": True}, {"demo": 0}, {"failed": True}, {"passed": 2},

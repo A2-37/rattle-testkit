@@ -44,6 +44,25 @@ for this simulation. Both commands require fresh output filenames.
 | Mac, Windows or Linux with Python 3.8+ | Repeat a trusted command, read reports and generate offline dashboards. |
 | Prepared x86-64 Linux host with AVX2 and Bazel | Run the pinned Rattle stack test, save a report and verify the live integration. |
 
+## Reproduce a stack bug locally
+
+The [Python example](examples/stack_check.py) runs real processes without Bazel. It exercises Testkit only. Push 1, 2, 3 and expect 3, 2, 1 back. The broken stack removes the oldest value first. The fixed stack removes the newest. A control computes the same expected order a different way.
+
+Run from the repository root with fresh filenames. The first command intentionally exits 1. Check that all three failures say `LIFO violation` with the actual order `[1, 2, 3]` before continuing.
+
+```sh
+python3 testkit.py --runs 3 --case-id python-stack --json-report broken.json -- python3 examples/stack_check.py broken
+```
+
+```sh
+python3 testkit.py --runs 3 --case-id python-stack --json-report control.json -- python3 examples/stack_check.py control
+python3 testkit.py --runs 3 --case-id python-stack --json-report fixed.json -- python3 examples/stack_check.py fixed
+python3 compare_reports.py broken.json fixed.json
+python3 dashboard.py broken.json fixed.json -o stack-example.html
+```
+
+Expect three passes each for control and fixed, with the failure rate falling from 3/3 to 0/3. Run `python3 -m unittest test_testkit.TestKit.test_stack_example_rejects_only_the_known_defect` to check the messages and all nine exit codes automatically. The fixture is deterministic and does not measure flakiness or Rattle proof correctness.
+
 ## Run a real Rattle test
 
 From the Testkit folder, point to a trusted, built Rattle workspace and name a Bazel test target. Replace the example path with the inner directory containing `MODULE.bazel`.
@@ -91,13 +110,31 @@ The report omits commands, paths, environment variables and program output. Term
 
 ### Compare two reports
 
-Run the same test before and after a change with different report filenames, then compare the observed failure rates.
+To compare the [upstream stack test](https://github.com/anthropics/rattle/blob/main/rattle/README.md) across Rattle revisions, run this command on the first checkout. Repeat on the second checkout with `after.json`, keeping the label, target, machine and run count the same.
+
+```sh
+python3 testkit.py --runs 5 --case-id stack-linux --json-report before.json \
+  --rattle-dir /path/to/checkout/rattle --rattle-target //tests/runner/stack:stack_test
+```
+
+Use a non-sensitive label. Testkit stores it in JSON as `case_id` and leaves it out of the HTML. Start with an ASCII letter or digit and use up to 64 ASCII letters, digits, dots, underscores or hyphens. The option requires a real command and a JSON report.
+
+Both comparison and dashboard history require identical, case-sensitive IDs or all reports unlabeled. Mixing labels or omitting one returns status 2. Older unlabeled reports still work together. Labels are supplied by you and cannot verify the underlying commands or environment.
+
+Compare the observed failure rates.
 
 ```sh
 python3 compare_reports.py before.json after.json
 ```
 
-One failure in ten attempts is a higher rate than one in twenty. The command exits 1 for a higher rate in the second report, 0 for equal or lower and 2 for unreadable, invalid or demo reports. A higher observed rate is a reason to investigate. Small samples and stopping early can distort the comparison. Use the same test and conditions, preferably without `--fail-fast`. Reports omit command identity, so the tool cannot check that for you.
+One failure in ten attempts is a higher rate than one in twenty. The command exits 1 for a higher rate in the second report, 0 for equal or lower and 2 for unreadable, invalid or demo reports. A higher observed rate is a reason to investigate. Small samples and stopping early can distort the comparison. Use the same test and conditions, preferably without `--fail-fast`. The comparison warns when a sample stopped before the requested count.
+
+### Checking a new Rattle revision
+
+1. Record the upstream commit separately. Check the [build guide](https://github.com/anthropics/rattle/blob/main/rattle/README.md) for changed prerequisites and target names. Confirm the workspace contains `MODULE.bazel`.
+2. Run `bazel query //tests/runner/stack:stack_test` in that workspace. A missing target means the integration needs review. Do not count it as a flaky test.
+3. Set `RATTLE_DIR` to the prepared workspace and run `python3 verify_live.py` from Testkit. Require the live test to pass without skips. Inspect the [runner](https://github.com/anthropics/rattle/blob/main/rattle/tests/runner/README.md) output to confirm the expected cases ran. A successful command alone does not establish proof correctness.
+4. Compare results only if the test still measures the same behavior. Use a new ID and baseline if the scope changed. Keep [deliberately broken variants](https://github.com/anthropics/rattle/blob/main/rattle/tests/programs/README.md) separate from ordinary tests. Check the expected diagnostic before treating a rejection as success.
 
 ### Run the equivalent command manually
 

@@ -5,7 +5,7 @@ from statistics import median
 from string import Template
 import sys
 
-from compare_reports import read_report
+from compare_reports import matching_cases, read_report
 
 
 def seconds(value):
@@ -140,6 +140,8 @@ def panel(report, index):
 def render(reports):
     if len({report["demo"] for report in reports}) != 1:
         raise ValueError("cannot mix simulated and real reports")
+    if not matching_cases(reports):
+        raise ValueError("case IDs must match")
     template = Template(Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8"))
     return template.substitute(
         source="Simulated demo" if reports[0]["demo"] else "Command results",
@@ -158,7 +160,7 @@ def main():
     try:
         page = render([read_report(path, allow_demo=True) for path in args.reports])
     except (ValueError, OSError, OverflowError, RecursionError):
-        parser.error("use consistent Testkit reports, all real or all simulated")
+        parser.error("use consistent Testkit reports, all real or all simulated, with matching case IDs or none")
     try:
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(page)

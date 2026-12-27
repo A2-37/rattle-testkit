@@ -6,6 +6,8 @@ import math
 from pathlib import Path
 import sys
 
+from testkit import valid_case_id
+
 
 def unique_fields(pairs):
     fields = dict(pairs)
@@ -22,6 +24,8 @@ def read_report(path, *, allow_demo=False):
         raise ValueError("missing report type")
     if data["demo"] and not allow_demo:
         raise ValueError("expected a real report")
+    if "case_id" in data and (data["demo"] or not valid_case_id(data["case_id"])):
+        raise ValueError("invalid case ID")
     runs = data.get("runs")
     if not isinstance(runs, list) or not runs:
         raise ValueError("no completed runs")
@@ -51,6 +55,11 @@ def read_report(path, *, allow_demo=False):
     return data
 
 
+def matching_cases(reports):
+    # Older reports lack IDs. Never silently mix them with labeled data.
+    return len({report.get("case_id") for report in reports}) == 1
+
+
 def read_counts(path):
     data = read_report(path)
     return data["failed"], len(data["runs"])
@@ -61,12 +70,20 @@ def main():
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    rates = []
+    reports = []
     for name, path in (("Baseline", args.baseline), ("Candidate", args.candidate)):
         try:
-            failed, total = read_counts(path)
+            reports.append(read_report(path))
         except (OSError, ValueError, RecursionError, OverflowError):
             parser.error(f"{name} must be a readable, consistent, non-demo Testkit report")
+    if not matching_cases(reports):
+        parser.error("case IDs must match across all reports or be omitted from all")
+    rates = []
+    for name, data in zip(("Baseline", "Candidate"), reports):
+        failed, total = data["failed"], len(data["runs"])
+        if data.get("requested_runs", total) > total:
+            print(f"Warning: {name} stopped early after {total} of {data['requested_runs']} runs",
+                  file=sys.stderr)
         print(f"{name}: {failed}/{total} failed ({failed / total:.2%})")
         rates.append(Fraction(failed, total))
 
