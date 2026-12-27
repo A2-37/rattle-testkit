@@ -1,5 +1,6 @@
 """Compare observed failure rates in two real Testkit reports for the same test."""
 import argparse
+from collections import Counter
 from fractions import Fraction
 import json
 import math
@@ -15,6 +16,30 @@ def unique_fields(pairs):
     if len(fields) != len(pairs):
         raise ValueError("duplicate JSON field")
     return fields
+
+
+def verified_outcome(verdict, code):
+    """A Bazel exit code can confirm a verdict, never identify it on its own."""
+    codes = {"pass": 0, "fail": 3, "timeout": 3}
+    if not isinstance(verdict, str) or type(code) is not int or codes.get(verdict) != code:
+        raise ValueError("missing or inconsistent Bazel outcome")
+    return verdict
+
+
+def outcome_counts(report):
+    """Validate Bazel verdicts together. Older reports have none to count."""
+    runs = report["runs"]
+    if not any("outcome" in run for run in runs):
+        return None
+    if "target" not in report:
+        raise ValueError("unexpected Bazel outcome")
+    counts = Counter()
+    for run in runs:
+        verdict = verified_outcome(run.get("outcome"), run["exit_code"])
+        if verdict == "timeout" and run.get("stack_cases") is not None:
+            raise ValueError("unexpected case evidence for timeout")
+        counts[verdict] += 1
+    return counts
 
 
 def read_report(path, *, allow_demo=False):
@@ -54,6 +79,7 @@ def read_report(path, *, allow_demo=False):
             raise ValueError("invalid duration")
         failed += run["exit_code"] != 0
 
+    outcome_counts(data)
     if "requested_runs" in data:
         if (failed and (failed != 1 or runs[-1]["exit_code"] == 0)) or (not failed and requested > len(runs)):
             raise ValueError("inconsistent early stopping")
@@ -96,6 +122,11 @@ def main():
             print(f"Warning: {name} stopped early after {total} of {data['requested_runs']} runs",
                   file=sys.stderr)
         print(f"{name}: {failed}/{total} failed ({failed / total:.2%})")
+        counts = outcome_counts(data)
+        if counts is not None:
+            print(f'  Test failures: {counts["fail"]}, timeouts: {counts["timeout"]}')
+        elif "target" in data:
+            print("  Bazel outcomes unavailable (exit codes only)")
         rates.append(Fraction(failed, total))
 
     baseline, candidate = rates

@@ -80,6 +80,23 @@ class StackHistory(unittest.TestCase):
         self.assertIn("case evidence unavailable", page)
         self.assertEqual(current["passed"], 2)
 
+    def test_timeout_cannot_claim_stack_cases(self):
+        data = read_report(EXAMPLES / "regression.json")
+        for run in data["runs"]:
+            run["outcome"] = "fail"
+        data["runs"][0]["outcome"] = "timeout"
+        path = self.root / "report.json"
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            read_report(path)
+        with self.assertRaises(ValueError):
+            clean(data, TARGET)
+        data["runs"][0]["stack_cases"] = None
+        path.write_text(json.dumps(data))
+        page = dashboard.render([clean(read_report(path), TARGET)])
+        self.assertEqual(page.count("<b>N/A</b>"), 4)
+        self.assertEqual(page.count("<b>Timeout</b>"), 1)
+
     def test_no_unvalidated_html_or_extra_fields(self):
         data = read_report(EXAMPLES / "baseline.json")
         path = self.root / "report.json"

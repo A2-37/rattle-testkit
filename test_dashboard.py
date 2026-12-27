@@ -73,6 +73,56 @@ raise SystemExit(7 if number in (2, 3, 5) else 0)
                       "#1", "Failures only", "<td>7</td>", "2 passed", "1 failed"):
             self.assertIn(label, page)
 
+    def test_bazel_fail_timeout_and_recovery_with_legacy_history(self):
+        self.data.update(target="//example:test", passed=1, failed=2)
+        self.data["runs"][0]["exit_code"] = self.data["runs"][1]["exit_code"] = 3
+        self.write()
+        current = self.root / "current.json"
+        for run, verdict in zip(self.data["runs"], ["fail", "timeout", "pass"]):
+            run.update(outcome=verdict, log="private-log")
+        current.write_text(json.dumps(self.data))
+        page = self.invoke(current)
+        legacy, latest = page.split('<section id="report-2"')
+        self.assertIn("Bazel outcomes unavailable", legacy)
+        self.assertNotIn("<b>Timeout</b>", legacy)
+        for text in ("Test failures: 1", "Timeouts: 1", "66.7%", "Next pass on #3.",
+                     "Longest failure streak: 2.", "Timed 3 of 3", 'id="failed-2"'):
+            self.assertIn(text, latest)
+        self.assertLess(latest.index("<b>Fail</b>"), latest.index("<b>Timeout</b>"))
+        self.assertLess(latest.index("<b>Timeout</b>"), latest.index("<b>Pass</b>"))
+        self.assertEqual(latest.count("<td>3</td>"), 2)
+        self.assertNotIn("private-log", page)
+        self.assertNotIn("//example:test", page)
+
+    def test_bazel_timeout_only_and_untrusted_outcome(self):
+        self.data.update(target="//example:test", result="ALL FAIL", passed=0, failed=3)
+        for run in self.data["runs"]:
+            run.update(exit_code=3, outcome="timeout")
+        self.data["runs"][0]["outcome"] = "<script>private-token</script>"
+        self.write()
+        self.assertNotIn("private-token", self.invoke(expected=2))
+        self.assertFalse(self.output.exists())
+        self.data["runs"][0]["outcome"] = "timeout"
+        self.write()
+        page = self.invoke()
+        self.assertEqual(page.count("<b>Timeout</b>"), 3)
+        self.assertIn("Test failures: 0", page)
+        self.assertIn("Timeouts: 3", page)
+        self.assertIn("All timed out", page)
+        self.assertIn("First timeout on #1.", page)
+
+    def test_timeout_then_pass_recovers_without_a_test_failure(self):
+        self.data.update(target="//example:test")
+        self.data["runs"][1]["exit_code"] = 3
+        for run, verdict in zip(self.data["runs"], ["pass", "timeout", "pass"]):
+            run["outcome"] = verdict
+        self.write()
+        page = self.invoke()
+        for text in ("First timeout on #2. Next pass on #3.", "Test failures: 0",
+                     "Timeouts: 1", "Failures and timeouts", "33.3%"):
+            self.assertIn(text, page)
+        self.assertNotIn("<b>Fail</b>", page)
+
     def test_tied_max_and_incomplete_timings(self):
         runs = self.data["runs"]
         del runs[0]["seconds"]
