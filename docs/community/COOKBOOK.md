@@ -17,6 +17,8 @@ Choose a question, then check the expected observation before running the exampl
 | Interpret ignored cases and expected panics | [Evidence lab 2](LABS.md) | An expected panic can pass. An ignored test adds no executed pass | Upstream fixtures · offline |
 | Catch a boundary defect | [Admission walkthrough](../../examples/projects/README.md#how-do-i-catch-an-off-by-one-error) | Exactly full is the only failing input | Live · Rattle |
 | Investigate a rejected proof obligation | [Packing walkthrough](../../examples/projects/README.md#what-does-a-rejected-contract-look-like) | The altered function violates its return contract before tests run | Live · Rattle |
+| Run a full regression suite | [Five suite profiles](../../examples/suites/README.md) | Review counts per target, then open the affected case history | Live · Rattle |
+| Isolate a test-only dependency | [Halves and checked](../../examples/suites/README.md#how-do-i-isolate-a-test-only-dependency) | The consumer can fail while its dependency passes | Live · Rattle |
 | Bring my own library | [Declare a project](../../examples/projects/README.md#how-do-i-use-my-own-tests) | Check one target and its entire public list of cases | Prepared host |
 | Compare revisions | [Use a saved baseline](../../RATTLE_CI.md#use-an-existing-linux-or-wsl2-build) | Check identity first. Compare under the same conditions | Prepared host |
 | Report to CI with JUnit | [Composite action and workflow](../../examples/projects/README.md#how-do-i-run-this-in-ci) | Each candidate attempt produces one suite. Missing detail falls back to the target | Prepared host |
@@ -57,6 +59,33 @@ Open `dashboard.html` in each directory. Inspect `summary.md` for affected attem
 To use a different library, copy the [admission manifest](../../examples/projects/admission/testkit.json) and change its three public fields. The declared `case_id`, `target` and complete `case_names` set must match a saved baseline. Order may differ. Changing the scope requires a new ID and a fresh baseline. Built-in stack and memory modes use unlabeled baselines.
 
 The [GitHub action](../../action.yml) runs on a prepared host. The [reusable workflow example](../../examples/projects/check-project.yml) assumes a trusted private repository and an isolated runner. Its shell step was tested locally. The public pull request checks run Python and a bootstrap memory target. They do not run the full Rattle libraries on a hosted machine.
+
+## Suite path • Which package changed?
+
+Run this from the Testkit root after [preparing a disposable module](../../examples/projects/README.md#prepare-a-disposable-workspace). Inspect the local plan before running. A preview checks configuration without starting Bazel.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/dependencies.json \
+  --dry-run --output "$LAB/dependency-control"
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/dependencies.json \
+  --output "$LAB/dependency-control"
+```
+
+Open `dependency-control/dashboard.html`. Each row describes one target. A red row reports unsuccessful attempts. Open **Case history** to see whether the same case failed each time. If verification failed before runtime, use **Diagnostics** and leave the test count unknown.
+
+| Live observation on Rattle 3237c14 | Control | Deliberate change | Repair |
+| --- | --- | --- | --- |
+| `halves` | 3 passes | 3 passes | 3 passes |
+| `checked` | 3 passes | 3 failures | 3 passes |
+
+<details>
+<summary>Which package would you investigate first?</summary>
+
+Start with `checked`. Its test calls `halves`, but its normal library build has no such dependency. The controlled change made `quarter(8)` divide by five, leaving the dependency healthy. For an unknown failure, check the inputs and the failed stage before attributing cause. Repeat the [full experiment](../../examples/suites/README.md#how-do-i-isolate-a-test-only-dependency) with a saved baseline.
+
+</details>
+
+The [workflow template](../../examples/suites/rattle-suite.yml) runs a short pull request check and a scheduled full suite in a trusted private environment. Import the root JUnit file once. Keep the report tree together for working links. See [suite reporting](../../RATTLE_CI.md#suite-dashboard-and-ci-artifacts) for the distinction between target errors and failed cases.
 
 ## Add a recipe
 

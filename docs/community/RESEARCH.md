@@ -16,7 +16,7 @@ The [halves example](https://github.com/anthropics/rattle/blob/3237c1496bb756663
 
 A tester who expects a runtime failure for 255 is testing a different requirement. Pair a valid caller with a deliberately invalid one and ask for evidence of the specific unmet obligation. Missing dependencies or a failed compiler launch tell you nothing about that obligation.
 
-The nearby [checked library](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/checked/src/lib.rt) checks that the quarter of eight agrees with half of four. Its [build rule](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/checked/BUILD.bazel) declares the other library only for tests. This separates a dependency check from the arithmetic check. The checked target was reviewed in source.
+The nearby [checked library](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/checked/src/lib.rt) checks that the quarter of eight agrees with half of four. Its [build rule](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/runner/checked/BUILD.bazel) declares the other library only for tests. This separates a dependency check from the arithmetic check. The [suite walkthrough](COOKBOOK.md) records a live control, a deliberate defect and its repair.
 
 ## Optional live arithmetic check
 
@@ -77,7 +77,7 @@ Sources include the [front-end reference](https://github.com/anthropics/rattle/b
 
 ## Research record
 
-This guide follows [Rattle 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and [Testkit b80b5f8](https://github.com/karthik1219/rattle-testkit/tree/b80b5f8ade8ff90e1ff46d8861a7fd78192fbff8). Testkit includes [verified Bazel outcomes](https://github.com/karthik1219/rattle-testkit/pull/44) and [project case history](https://github.com/karthik1219/rattle-testkit/pull/45). Try the [testing cookbook](COOKBOOK.md) to connect these checks to the language.
+This guide follows [Rattle 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and [Testkit 2b2e2f2](https://github.com/karthik1219/rattle-testkit/tree/2b2e2f26e477e5fed857b7a7e9791f83bb479721). Testkit includes [verified Bazel outcomes](https://github.com/karthik1219/rattle-testkit/pull/44) and [project case history](https://github.com/karthik1219/rattle-testkit/pull/45). Try the [testing cookbook](COOKBOOK.md) to connect these checks to the language.
 
 The primary sources are the compiler, test fixtures, upstream documentation, [research bibliography](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/RELATED_WORK.md) and [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). A dedicated Rattle paper could not be verified for this snapshot.
 
