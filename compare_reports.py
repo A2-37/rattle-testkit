@@ -9,7 +9,7 @@ import sys
 
 import stack_cases
 from project_cases import unique_fields, validate_project
-from testkit import valid_case_id
+from testkit import seed_scope, valid_case_id
 
 
 def verified_outcome(verdict, code):
@@ -84,6 +84,7 @@ def read_report(path, *, allow_demo=False):
             raise ValueError("invalid duration")
         failed += run["exit_code"] != 0
 
+    seed_scope(data)
     outcome_counts(data)
     if "requested_runs" in data:
         if (failed and (failed != 1 or runs[-1]["exit_code"] == 0)) or (not failed and requested > len(runs)):
@@ -99,7 +100,7 @@ def read_report(path, *, allow_demo=False):
 
 def matching_cases(reports):
     # Older reports lack IDs. Never silently mix them with labeled data.
-    return len({(r.get("case_id"), r.get("target"), frozenset(r.get("case_names", [])))
+    return len({(r.get("case_id"), r.get("target"), frozenset(r.get("case_names", [])), seed_scope(r))
                 for r in reports}) == 1
 
 
@@ -120,7 +121,7 @@ def main():
         except (OSError, ValueError, RecursionError, OverflowError):
             parser.error(f"{name} must be a readable, consistent, non-demo Testkit report")
     if not matching_cases(reports):
-        parser.error("case IDs and targets must each match across all reports or be omitted from all")
+        parser.error("case IDs and targets must each match across all reports or be omitted from all. Seed plans must match")
     rates = []
     for name, data in zip(("Baseline", "Candidate"), reports):
         failed, total = data["failed"], len(data["runs"])

@@ -79,7 +79,7 @@ def measure(workspace, target, testkit, label, project=None, diagnostics=None):
 
 def clean(data, target, project=None):
     """Project validated reports onto the fixed set of public artifact fields."""
-    if data.get("target") != target or "requested_runs" in data:
+    if data.get("target") != target or "requested_runs" in data or "seed_mode" in data:
         raise ValueError("incompatible baseline")
     if project:
         if (data.get("case_id") != project["case_id"]
