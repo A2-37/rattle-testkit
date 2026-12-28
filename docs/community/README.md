@@ -11,6 +11,8 @@ This independent community guide pairs [Rattle Testkit](https://github.com/karth
 | Practice six test design techniques | [Six worked recipes](TECHNIQUES.md) | Predict results offline or check them with a prepared compiler |
 | Start as a QA engineer | [Testing cookbook](COOKBOOK.md) | Try an offline recording, then the admission boundary exercise |
 | Start as a developer | [Contracts and proofs](RESEARCH.md) | Read the worked example, then try the packing library |
+| Reproduce an input or investigate flaky behavior | [Seeds, replay and intermittent results](COOKBOOK.md) | Try Python first or analyze saved Rattle evidence |
+| Measure test sensitivity | [Property and mutation lab](../../examples/properties/README.md) | Compare nine changes across three libraries |
 | Check multiple projects together | [Suite walkthrough](COOKBOOK.md) | Preview the plan, compare targets and inspect a dependency |
 | Set up project reporting | [CI path](COOKBOOK.md) | Existing Linux or WSL2 build for live checks |
 | Understand a missing result | [Troubleshooting](TROUBLESHOOTING.md) | A summary or report |
