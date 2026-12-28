@@ -1,9 +1,15 @@
 # Testing cookbook
 
-Choose a question, then check the expected observation before running the example. Run commands from the Testkit root and use a fresh output name each time. **Offline** recipes need Python 3.8+ and a checkout. **Live** recipes need a prepared Linux or WSL2 host. The two project recipes use the same adapter with different manifests.
+Choose a question, then check the expected observation before running the example. Run commands from the Testkit root and use a fresh output name each time. **Offline** recipes need Python 3.8+ and a checkout. **Live** recipes need a prepared Linux or WSL2 host. The [six worked recipes](TECHNIQUES.md) let you predict a result offline, then run the control, deliberate change and repair with a single command.
 
 | How do I… | Start here | What to look for | Evidence |
 | --- | --- | --- | --- |
+| Apply boundary-value analysis | [Admission](TECHNIQUES.md) · `--only boundary` | Check one below, exactly at and one above capacity | Live · Rattle |
+| Use equivalence partitioning | [Fares](TECHNIQUES.md) · `--only partition` | Select one age from each fare band | Live · Rattle |
+| Practice negative testing | [Orders](TECHNIQUES.md) · `--only negative` | Reject zero and oversized orders | Live · Rattle |
+| Try contract testing | [Packing](TECHNIQUES.md) · `--only contract` | Identify a broken return obligation | Live · Rattle |
+| Measure mutation testing results | [Gate passes](TECHNIQUES.md) · `--only mutation` | Find the credentials that kill each mutant | Live · Rattle |
+| Automate regression testing | [Pagination](TECHNIQUES.md) · `--only regression` | Protect the first row of a new page | Live · Rattle |
 | Find the failing case | [Replay the six stack attempts](README.md) | Only dynamic dispatch fails in the middle pair | Recorded · offline |
 | Reproduce a regression with a control | [Evidence lab 3](LABS.md) | The Python stack removes the wrong item. Both control and repair pass | Python · offline |
 | Distinguish failure, timeout and recovery | [Try a timeout report](../../RATTLE_CI.md#try-a-timeout-report-offline) | Two reports have equal rates. Only one has a verified-outcome field on every run | Synthetic · offline |

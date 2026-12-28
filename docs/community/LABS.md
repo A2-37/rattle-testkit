@@ -93,7 +93,7 @@ Run `python3 -m unittest -v test_failure_stages` for synthetic event exercises w
 
 ## Developer experiments to review before running
 
-These source-reviewed experiments extend the [two live starter projects](COOKBOOK.md). The built-in target choices are stack and bootstrap memory. For compatible Rattle runner targets, use `--project` with an exact case list. The general CLI reports command exits. Keep unrelated targets separate.
+The [arithmetic exercise](RESEARCH.md) has two live runs. The other entries below are source-reviewed experiments. The built-in target choices are stack and bootstrap memory. For compatible Rattle runner targets, use `--project` with an exact case list. The general CLI reports command exits. Keep unrelated targets separate.
 
 | Area | Upstream entry | Acceptance criterion |
 | --- | --- | --- |

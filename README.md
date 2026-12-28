@@ -14,6 +14,8 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 
 **Did a test actually run?** Add [`--diagnose`](RATTLE_CI.md#identify-the-failing-stage) to `rattle_ci.py` to distinguish setup, compilation, contract verification and runtime failures. It records Bazel's exit code separately and keeps incomplete samples out of comparisons.
 
+**Designing tests?** [Work through six Rattle testing techniques](docs/community/TECHNIQUES.md). Predict the failing case offline or run `python3 cookbook.py --workspace "$RATTLE_DIR" --output "$LAB/six"` after [preparing a disposable workspace](examples/projects/README.md#prepare-a-disposable-workspace).
+
 ## Choose a starting point
 
 | What do you want to do? | Start here | What you need |

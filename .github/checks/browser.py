@@ -42,7 +42,29 @@ GUIDE_CHECK = """
         return count > 0 && count < rows.length && search('no_such_row_987') === 0
             && !document.getElementById(id + '-empty').hidden && search('') === rows.length;
     });
-    return [answers, links.length, views, filters];
+    document.querySelector('nav a[href="#TECHNIQUES"]').click();
+    window.dispatchEvent(new Event('hashchange'));
+    const score = () => document.getElementById('score').textContent;
+    const choose = value => document.querySelector('#mutants input[value="' + value + '"]').click();
+    const initial = score();
+    choose('10');
+    const partial = score();
+    choose('00');
+    const complete = score();
+    choose('10');
+    const mutants = initial.startsWith('0/2') && partial.includes('Equality survived')
+        && complete.startsWith('2/2') && score().includes('OR survived');
+    choose('00');
+    const recipes = document.querySelectorAll('#TECHNIQUES details');
+    const reveals = recipes.length === 6 && Array.from(recipes).every(recipe => {
+        const toggle = recipe.querySelector('summary');
+        toggle.click();
+        const revealed = recipe.open && recipe.querySelector('p').getClientRects().length
+            && document.documentElement.scrollWidth <= innerWidth;
+        toggle.click();
+        return revealed && !recipe.open;
+    });
+    return [answers, links.length, views, filters, reveals && mutants];
 """
 
 
@@ -79,7 +101,7 @@ def check(page):
             webdriver(base + "/window/rect", {"width": width, "height": 800})
             webdriver(base + "/url", {"url": guide.as_uri()})
             values = webdriver(base + "/execute/sync", {"args": [], "script": GUIDE_CHECK})
-            if values != [True, 8, True, True]:
+            if values != [True, 9, True, True, True]:
                 raise RuntimeError(f"Unexpected guide at {width}px: {values}")
             print(f"Guide exercise, navigation, filters and layout passed at {width}px")
     finally:
