@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Rattle Testkit · Suite results</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:#172f37;font:16px/1.5 system-ui,sans-serif}
+main,header div{max-width:1180px;margin:auto;padding:0 4vw}
+header{background:#0f313b;color:white;padding:18px 0;font-weight:700}
+header span{font-weight:400;color:#b5e4d8;float:right}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.15;margin:36px 0 10px}
+p{max-width:72ch;color:#425e64}a{color:#04685d;text-underline-offset:3px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0}
+dl div,.scroll{background:white;border:1px solid #d7e0da;border-radius:10px}
+dl div{padding:14px 18px}
+dt{font-size:14px;font-weight:600;color:#405b60}
+dd{font-size:32px;margin:0;font-weight:680}
+.scroll{overflow:auto}
+table{width:100%;font-size:14px;border-collapse:collapse;text-align:left}
+th,td{padding:14px 12px;vertical-align:top;border-bottom:1px solid #e1e7e4}
+thead{background:#e9efec}tbody tr:last-child>*{border:0}
+code{display:block;font-size:12px;font-weight:400;color:#426063;overflow-wrap:anywhere;min-width:155px;max-width:260px}
+tbody th{overflow-wrap:anywhere}
+td span{display:inline-block;font-size:13px;font-weight:650;padding:3px 9px;border-radius:6px}
+.pass{background:#ddf4e9;color:#116349}.fail{background:#ffe4db;color:#942f1a}
+.timeout,.incomplete{background:#fff1cc;color:#74500a}.skip{background:#eef1f2}
+footer{margin:20px 0 48px;font-size:14px}
+@media(max-width:740px){dl{grid-template-columns:1fr 1fr}dl div{padding:10px 12px}header span{font-size:13px}
+table,tbody{display:block}
+thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;gap:12px;
+border-bottom:1px solid #ccd7d3}
+tbody tr:last-child{border:0}
+tbody th,td{display:block;padding:0;border:0}
+tbody th,td:nth-child(2){grid-column:1/-1}
+td:nth-child(6){grid-column:span 2}
+td:nth-child(7){align-self:end;text-align:right}
+td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#405b60;font-weight:600}
+code{max-width:none;min-width:0}
+}
+</style>
+</head>
+<body>
+<header><div>Rattle Testkit <span>Suite report</span></div></header>
+<main>
+<h1>Results for $total</h1>
+<p>Each row represents a separate test target. Open its history for individual attempts and available case results.</p>
+<dl>
+<div><dt>Passed</dt><dd>$green</dd></div>
+<div><dt>Failed or timed out</dt><dd>$failed</dd></div>
+<div><dt>Incomplete</dt><dd>$incomplete</dd></div>
+<div><dt>Not run</dt><dd>$skip</dd></div>
+</dl>
+<div class="scroll" tabindex="0" role="region" aria-label="Target results">
+<table>
+<thead><tr><th>Project and target</th><th>Result</th><th>Passes</th><th>Failures</th><th>Timeouts</th><th>Unsuccessful<br>Before → now</th><th>Details</th></tr></thead>
+<tbody>$rows</tbody>
+</table></div>
+<footer>
+<p>Counts are attempts. The comparison shows failures and timeouts over completed attempts for the same target. A dash means unavailable. Incomplete targets have no rate.</p>
+<a href="suite.json">Suite JSON</a> · <a href="junit.xml">JUnit XML</a> · <a href="summary.md">Markdown summary</a>
+</footer>
+</main>
+</body></html>

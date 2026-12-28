@@ -68,6 +68,20 @@ suite. Do not attach private logs to an issue.
 
 Use [suite mode](examples/suites/README.md) for a list of explicit projects. The adapter validates the entire plan, runs three uncached attempts per target in order and keeps each case history separate. Use `--dry-run` for a local preview or `--fail-fast` to stop between targets. A saved suite baseline is a directory. See the [test dependency example](examples/suites/README.md#how-do-i-isolate-a-test-only-dependency) for a control, failure and recovery.
 
+## Suite dashboard and CI artifacts
+
+Keep the root `dashboard.html` beside its `target-*` directories. Compare counts within a row, then open the linked history to find the affected case. The root `junit.xml` includes all completed candidate suites, target errors for incomplete samples and skips for unrun targets. Use only the root file when importing to avoid duplicates. The [suite guide](examples/suites/README.md#read-a-consolidated-report) explains the units and the [private workflow template](examples/suites/rattle-suite.yml) covers smoke checks, base comparisons and scheduled full regressions.
+
+## Export a saved command report to JUnit
+
+For one case per completed attempt, use the [exporter](junit.py) with a real command or candidate JSON. This conversion preserves failed attempts. It does not rerun tests or export individual Rattle cases.
+
+```bash
+python3 junit.py results/candidate.json -o attempts.xml
+```
+
+The exporter rejects demos, malformed reports and existing destinations. It saves durations only when available. Generic case names omit commands, paths, labels and output. Exit code 3 alone becomes a generic failure. A verified timeout is labeled separately. Exit 0 means successful conversion even for a failing input report. Preserve the original runner status in CI.
+
 ## Validate a plan locally
 
 Append `--dry-run` to validate the workspace, project configuration, output location and any saved baseline without launching Bazel. A fresh base script is checked for presence only. The preview includes the local workspace path. Keep it out of public logs. No output folder or job summary is written.

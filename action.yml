@@ -1,12 +1,15 @@
 name: Rattle project case history
-description: Check a trusted Rattle test target in an existing Bazel workspace
+description: Check a trusted Rattle project or suite in an existing Bazel workspace
 inputs:
   workspace:
     description: Path to the prepared Bazel module
     required: true
   project:
-    description: Path to the reviewed Testkit project JSON
-    required: true
+    description: Path to one reviewed Testkit project JSON, mutually exclusive with suite
+    default: ''
+  suite:
+    description: Path to a trusted suite of project JSON files
+    default: ''
   output:
     description: New directory for sanitized JSON, JUnit, HTML and Markdown
     required: true
@@ -14,7 +17,7 @@ inputs:
     description: Set to true for sanitized Bazel failure stages and raw exit codes
     default: 'false'
   baseline:
-    description: Optional previous candidate JSON for this project
+    description: Optional previous candidate JSON or complete suite results directory
     default: ''
 runs:
   using: composite
@@ -24,11 +27,19 @@ runs:
       env:
         MODULE_DIR: ${{ inputs.workspace }}
         MANIFEST: ${{ inputs.project }}
+        SUITE: ${{ inputs.suite }}
         REPORT_DIR: ${{ inputs.output }}
         DIAGNOSE: ${{ inputs.diagnose }}
         PREVIOUS: ${{ inputs.baseline }}
       run: |
-        args=()
+        if [[ -n "$MANIFEST" && -z "$SUITE" ]]; then
+          args=(--project "$MANIFEST")
+        elif [[ -n "$SUITE" && -z "$MANIFEST" ]]; then
+          args=(--suite "$SUITE")
+        else
+          echo "Select exactly one project or suite."
+          exit 2
+        fi
         if [[ "$DIAGNOSE" == true ]]; then
           args+=(--diagnose)
         fi
@@ -37,10 +48,10 @@ runs:
         fi
         # Only the sanitized job summary leaves the runner. Keep raw tool output private.
         if python3 "$GITHUB_ACTION_PATH/rattle_ci.py" --workspace "$MODULE_DIR" \
-            --project "$MANIFEST" --output "$REPORT_DIR" "${args[@]}" >/dev/null 2>&1; then
+            --output "$REPORT_DIR" "${args[@]}" >/dev/null 2>&1; then
           echo "All target attempts passed. See the job summary for case availability."
         else
           status=$?
-          echo "Rattle check failed. See the summary or reproduce locally with the same project file."
+          echo "Rattle check failed. See the summary or reproduce locally with the same manifest."
           exit "$status"
         fi

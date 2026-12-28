@@ -16,7 +16,13 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 
 **Designing tests?** [Work through six Rattle testing techniques](docs/community/TECHNIQUES.md). Predict the failing case offline or run `python3 cookbook.py --workspace "$RATTLE_DIR" --output "$LAB/six"` after [preparing a disposable workspace](examples/projects/README.md#prepare-a-disposable-workspace).
 
-**Checking several packages?** [Run a suite](examples/suites/README.md) to see separate results for each target. Start with a two-target smoke check or run all six healthy cookbook libraries.
+**Checking several packages?** [Run a suite](examples/suites/README.md) to see separate results for each target. Start with a two-target smoke check or run all six healthy cookbook libraries. Open the root dashboard to inspect each project, import the combined JUnit file or [set up pull request and scheduled checks](examples/suites/README.md#run-smoke-tests-before-merge-and-schedule-full-regressions).
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/complete.json --output "$LAB/results"
+```
+
+Run from the Testkit root after [preparing the examples](examples/projects/README.md#prepare-a-disposable-workspace). The dashboard is at `$LAB/results/dashboard.html`. For an existing command report, [export one JUnit case per attempt](RATTLE_CI.md#export-a-saved-command-report-to-junit).
 
 ## Choose a starting point
 
