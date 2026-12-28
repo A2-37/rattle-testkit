@@ -1,0 +1,9 @@
+{
+  "case_id": "fares-v1",
+  "target": "//projects/fares:fares_test",
+  "case_names": [
+    "fares::free_child",
+    "fares::youth",
+    "fares::adult"
+  ]
+}

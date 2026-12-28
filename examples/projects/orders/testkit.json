@@ -1,0 +1,9 @@
+{
+  "case_id": "orders-v1",
+  "target": "//projects/orders:orders_test",
+  "case_names": [
+    "orders::empty_order",
+    "orders::valid_order",
+    "orders::too_many"
+  ]
+}
