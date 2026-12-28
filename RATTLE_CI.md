@@ -64,6 +64,12 @@ Use `--target memory` to reproduce the hosted target instead. Do not compare
 different targets. Use `python3 verify_live.py` separately for the full release
 suite. Do not attach private logs to an issue.
 
+## Validate a plan locally
+
+Append `--dry-run` to validate the workspace, project configuration, output location and any saved baseline without launching Bazel. A fresh base script is checked for presence only. The preview includes the local workspace path. Keep it out of public logs. No output folder or job summary is written.
+
+Each report file uses [exclusive publication](README.md#report-safety). The adapter publishes `candidate.json` last, once the dashboard, summary and any JUnit and diagnostic files are complete. A failed write may leave a directory with some complete files. Ignore that directory as a baseline if the candidate is absent and choose a fresh output path to retry.
+
 ## Identify the failing stage
 
 Use `--diagnose` with the CI adapter to answer two questions. Did the selected test target run? If the build stopped first, which stage failed? Start from the Testkit root with a prepared, trusted workspace and a fresh output directory.

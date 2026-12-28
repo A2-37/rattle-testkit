@@ -6,6 +6,7 @@ from string import Template
 import sys
 
 import stack_cases
+from testkit import publish_text
 from compare_reports import matching_cases, outcome_counts, read_report
 
 
@@ -227,8 +228,7 @@ def main():
     except (ValueError, OSError, OverflowError, RecursionError):
         parser.error("use consistent Testkit reports, all real or all simulated, with matching case IDs and targets or none")
     try:
-        with args.output.open("x", encoding="utf-8") as stream:
-            stream.write(page)
+        publish_text(args.output, page)
     except OSError:
         parser.error("cannot write dashboard; choose a new file in an existing directory")
     print("Dashboard saved. Open the HTML file in a browser.")
