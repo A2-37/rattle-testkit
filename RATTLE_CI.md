@@ -64,6 +64,10 @@ Use `--target memory` to reproduce the hosted target instead. Do not compare
 different targets. Use `python3 verify_live.py` separately for the full release
 suite. Do not attach private logs to an issue.
 
+## Run multiple targets
+
+Use [suite mode](examples/suites/README.md) for a list of explicit projects. The adapter validates the entire plan, runs three uncached attempts per target in order and keeps each case history separate. Use `--dry-run` for a local preview or `--fail-fast` to stop between targets. A saved suite baseline is a directory. See the [test dependency example](examples/suites/README.md#how-do-i-isolate-a-test-only-dependency) for a control, failure and recovery.
+
 ## Validate a plan locally
 
 Append `--dry-run` to validate the workspace, project configuration, output location and any saved baseline without launching Bazel. A fresh base script is checked for presence only. The preview includes the local workspace path. Keep it out of public logs. No output folder or job summary is written.

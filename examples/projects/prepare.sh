@@ -19,5 +19,7 @@ git -C "$src" archive "$rev" | tar -x -C "$dest"
 mkdir -p -- "$dest/rattle/build"
 cp -p -- "$src/rattle/build/rattle" "$dest/rattle/build/rattle"
 mkdir -- "$dest/rattle/projects"
-cp -R -- "$here/packing" "$here/admission" "$dest/rattle/projects/"
-echo "Both examples are staged in the new directory's rattle module. No builds ran."
+for package in admission fares orders packing gatepass pages; do
+  cp -R -- "$here/$package" "$dest/rattle/projects/"
+done
+echo "All six examples are staged in the new directory's rattle module. No builds ran."

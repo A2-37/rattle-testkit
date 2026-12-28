@@ -17,7 +17,7 @@ bash examples/projects/prepare.sh "$UPSTREAM" "$LAB/source"
 export RATTLE_DIR="$LAB/source/rattle"
 ```
 
-[Preparation](prepare.sh) exports a fresh source snapshot, copies the executable and stages the two packages. It refuses an existing destination. Work on the disposable copies below. Bazel may download dependencies and build or verify libraries and harnesses. A cold cache can take considerable time and memory. No bootstrap command is needed. Keep the entire lab private.
+[Preparation](prepare.sh) exports a fresh source snapshot, copies the executable and stages all six packages for the [test suites](../suites/README.md). It refuses an existing destination. Work on the disposable copies below. Bazel may download dependencies and build or verify libraries and harnesses. A cold cache can take considerable time and memory. No bootstrap command is needed. Keep the entire lab private.
 
 ## How do I catch an off-by-one error?
 

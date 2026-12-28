@@ -16,6 +16,8 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 
 **Designing tests?** [Work through six Rattle testing techniques](docs/community/TECHNIQUES.md). Predict the failing case offline or run `python3 cookbook.py --workspace "$RATTLE_DIR" --output "$LAB/six"` after [preparing a disposable workspace](examples/projects/README.md#prepare-a-disposable-workspace).
 
+**Checking several packages?** [Run a suite](examples/suites/README.md) to see separate results for each target. Start with a two-target smoke check or run all six healthy cookbook libraries.
+
 ## Choose a starting point
 
 | What do you want to do? | Start here | What you need |
