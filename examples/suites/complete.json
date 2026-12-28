@@ -1,0 +1,10 @@
+{
+  "projects": [
+    "../projects/admission/testkit.json",
+    "../projects/fares/testkit.json",
+    "../projects/orders/testkit.json",
+    "../projects/packing/testkit.json",
+    "../projects/gatepass/testkit.json",
+    "../projects/pages/testkit.json"
+  ]
+}

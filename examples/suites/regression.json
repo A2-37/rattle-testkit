@@ -1,0 +1,3 @@
+{
+  "projects": ["../projects/pages/testkit.json", "../projects/orders/testkit.json"]
+}

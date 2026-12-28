@@ -1,0 +1,5 @@
+{
+  "case_id": "halves-v1",
+  "target": "//tests/runner/halves:halves_test",
+  "case_names": ["halves::tests::undoes_doubling", "halves::tests::keeps_zero", "halves::tests::halves_a_boxed_number"]
+}

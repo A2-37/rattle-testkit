@@ -1,0 +1,5 @@
+{
+  "case_id": "checked-v1",
+  "target": "//tests/runner/checked:checked_test",
+  "case_names": ["checked::is_two_halves"]
+}

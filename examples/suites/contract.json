@@ -1,0 +1,3 @@
+{
+  "projects": ["../projects/packing/testkit.json", "upstream/halves.json"]
+}

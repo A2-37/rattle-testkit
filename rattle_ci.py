@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 import stack_cases
+import suite_plan
 from testkit import publish_text
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
@@ -174,6 +175,85 @@ def save_diagnostics(folder, samples):
     return "\n".join(describe(name, rows) for name, rows in samples.items())
 
 
+def save_sample(output, current, previous, project, diagnostics, source, logs=""):
+    output.mkdir()
+    reports = [current]
+    if previous:
+        reports.insert(0, previous)
+        publish_text(output / "baseline.json", json.dumps(previous) + "\n")
+    publish_text(output / "dashboard.html", render(reports))
+    if project:
+        write_junit(current, output / "junit.xml")
+    summary, higher = summarize(current, previous, source, logs)
+    if diagnostics:
+        summary += "\n" + save_diagnostics(output, diagnostics)
+    publish_text(output / "summary.md", summary)
+    # A candidate is consumable only once all companion files are complete.
+    publish_text(output / "candidate.json", json.dumps(current) + "\n")
+    return summary, higher
+
+
+def run_suite(args, workspace):
+    projects = suite_plan.read_suite(args.suite)
+    baselines = {}
+    if args.baseline:
+        suite_plan.check_scope(args.baseline, projects)
+        for project in projects:
+            candidate = suite_plan.folder(args.baseline, project) / "candidate.json"
+            baselines[project["case_id"]] = clean(read_report(candidate), project["target"], project)
+    if args.dry_run:
+        print(f"Workspace {workspace} | Runs {ATTEMPTS} per target | Test cache disabled")
+        print(f"Sequential targets {len(projects)} | Fail fast {args.fail_fast}")
+        for project in projects:
+            print(project["case_id"], project["target"])
+        return 0
+
+    args.output.mkdir()
+    rows = []
+    result = 0
+    for project in projects:
+        target = project["target"]
+        key = project["case_id"]
+        row = {"case_id": key, "target": target, "status": "not_run"}
+        rows.append(row)
+        if result and args.fail_fast:
+            continue
+        output = suite_plan.folder(args.output, project)
+        diagnostics = {}
+        try:
+            current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
+        except IncompleteSample as failure:
+            output.mkdir()
+            message = save_diagnostics(output, {"candidate": failure.rows})
+            publish_text(output / "summary.md", message)
+            row.update(status="incomplete", stages=sorted({r["kind"] for r in failure.rows
+                                                          if r["kind"] not in RUNTIME}))
+            result = 2
+            continue
+        previous = baselines.get(key)
+        save_sample(output, current, previous, project, diagnostics, "saved report")
+        counts = outcome_counts(current)
+        row.update(status="complete", passed=counts["pass"], failed=counts["fail"],
+                   timeouts=counts["timeout"])
+        if current["failed"]:
+            result = max(result, 1)
+
+    lines = ["### Rattle suite", ""]
+    for row in rows:
+        if row["status"] == "complete":
+            detail = "{passed} passed, {failed} failed, {timeouts} timed out".format(**row)
+        elif row["status"] == "incomplete":
+            detail = "Incomplete sample (" + ", ".join(row["stages"]) + ")"
+        else:
+            detail = "Not run"
+        lines.append(f'- `{row["target"]}` - {detail}')
+    summary = "\n".join(lines) + "\n"
+    publish_text(args.output / "summary.md", summary)
+    publish_text(args.output / "suite.json", json.dumps({"schema": 1, "targets": rows}, indent=2) + "\n")
+    announce(summary, "Review suite results" if result else None)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="validate inputs and show the local plan")
@@ -181,13 +261,19 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--target", choices=TARGETS, default="stack")
     selection.add_argument("--project", type=Path, help="trusted project JSON with public case names")
+    selection.add_argument("--suite", type=Path, help="trusted suite of project manifests")
+    parser.add_argument("--fail-fast", action="store_true", help="stop a suite after an unsuccessful target")
     parser.add_argument("--output", type=Path, required=True, help="new results folder")
     parser.add_argument("--diagnose", action="store_true",
                         help="record sanitized failure stages and raw Bazel exit codes")
     base = parser.add_mutually_exclusive_group()
-    base.add_argument("--baseline", type=Path, help="previous candidate.json for the same target")
+    base.add_argument("--baseline", type=Path, help="matching candidate.json or completed suite directory")
     base.add_argument("--base-testkit", type=Path, help="trusted base checkout's testkit.py")
     args = parser.parse_args()
+    if args.fail_fast and not args.suite:
+        parser.error("--fail-fast requires --suite")
+    if args.suite and args.base_testkit:
+        parser.error("a suite accepts only a saved baseline directory")
     target = TARGETS[args.target]
     logs = os.environ.get("RATTLE_JOB_URL", "")
     diagnostics = {} if args.diagnose else None
@@ -201,9 +287,12 @@ def main():
         stage = "setup"
         workspace = args.workspace.resolve()
         if not (workspace / "MODULE.bazel").is_file():
-            if args.diagnose and not args.dry_run:
+            if args.diagnose and not args.dry_run and not args.suite:
                 raise IncompleteSample([])
             parser.error("expected an inner Rattle workspace with MODULE.bazel")
+        if args.suite:
+            stage = "suite"
+            return run_suite(args, workspace)
         stage = "baseline"
         previous = None
         source = "saved report"
@@ -222,20 +311,7 @@ def main():
         stage = "candidate"
         current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
         stage = "report"
-        args.output.mkdir()
-        reports = [current]
-        if previous:
-            reports.insert(0, previous)
-            publish_text(args.output / "baseline.json", json.dumps(previous) + "\n")
-        publish_text(args.output / "dashboard.html", render(reports))
-        if project:
-            write_junit(current, args.output / "junit.xml")
-        summary, higher = summarize(current, previous, source, logs)
-        if diagnostics:
-            summary += "\n" + save_diagnostics(args.output, diagnostics)
-        publish_text(args.output / "summary.md", summary)
-        # A candidate is consumable only once all companion files are complete.
-        publish_text(args.output / "candidate.json", json.dumps(current) + "\n")
+        summary, higher = save_sample(args.output, current, previous, project, diagnostics, source, logs)
     except IncompleteSample as failure:
         error = f"Unable to verify {stage}. No complete sample."
         try:
@@ -250,6 +326,8 @@ def main():
         error = ("Invalid project configuration. Check the target, case ID and public case names."
                  if stage == "project configuration" else
                  f"Unable to verify {stage} for {target}. Check the workspace, Bazel events and logs.")
+        if args.suite:
+            error = "Unable to verify suite. Check the workspace, manifests, baseline and output."
         if args.dry_run:
             parser.error(error)
         announce(error + (f" [Job log]({logs})" if logs else ""), error)
