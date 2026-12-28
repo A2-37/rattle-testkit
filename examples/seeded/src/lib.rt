@@ -1,0 +1,12 @@
+// Orders must contain one to twelve tickets inclusive.
+pub fn accepts(count: u8) -> bool {
+    count > 0 && count <= 12
+}
+
+#[test]
+fn order_limit() {
+    let text = std::env::var("TESTKIT_SEED").unwrap();
+    let seed = text.as_str().parse::<u32>().unwrap();
+    let count = (seed % 256) as u8;
+    assert_eq!(accepts(count), !(count == 0 || count > 12));
+}

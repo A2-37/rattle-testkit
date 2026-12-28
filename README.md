@@ -36,6 +36,10 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 | Check a change before merging | [Compare reports](#compare-two-reports) or [investigate a CI failure](RATTLE_CI.md) | Reports from the same test |
 | Cover another part of Rattle | [Choose a Bazel target](#choose-a-bazel-target) | Prepared Rattle build |
 
+## Reproduce a randomized failure
+
+Use `--seed 11 --runs 3 --replay-failure` to give a cooperating command inputs 11, 12 and 13 and repeat the first unsuccessful input once. Use `--fixed-seed` to hold the input constant. [Try the Python and Rattle examples](examples/seeded/README.md). The replay stays outside the sample.
+
 ## Preview a run
 
 Use `--dry-run` to validate options before an expensive batch. The local preview shows the resolved workspace, target, requested attempts and test cache setting. Keep paths private. It does not launch a command, query Bazel, verify that a target exists or create a report.

@@ -7,6 +7,7 @@ import sys
 
 import stack_cases
 from testkit import publish_text
+from testkit import seed_scope
 from compare_reports import matching_cases, outcome_counts, read_report
 
 
@@ -51,11 +52,12 @@ def attempt(run, maximum):
     number, code, elapsed = run["run"], run["exit_code"], run.get("seconds")
     status = {"pass": "Pass", "fail": "Fail", "timeout": "Timeout"}.get(
         run.get("outcome"), "Fail" if code else "Pass")
+    seed = f'<small>Seed {run["seed"]}</small>' if "seed" in run else ""
     bar = ""
     if elapsed is not None:
         width = elapsed / maximum if maximum else 0
         bar = f'<span class="track"><i style="width:{width:.5%}"></i></span>'
-    return (f'<tr class="{status.lower()}"><th scope="row">{number}</th>'
+    return (f'<tr class="{status.lower()}"><th scope="row">{number}{seed}</th>'
             f'<td><b>{status}</b></td><td>{code}</td><td>{seconds(elapsed)}</td>'
             f'<td aria-hidden="true">{bar}</td></tr>')
 
@@ -112,6 +114,10 @@ def panel(report, index):
     note = ""
     if requested > total:
         note = f'<p class="warning">Stopped early after {total} of {requested} requested attempts.</p>'
+    if seed_scope(report) and "replay" in report:
+        replay = report["replay"]
+        note += (f'<p>Replay of #{replay["run"]} with seed {replay["seed"]} returned '
+                 f'exit {replay["exit_code"]}. Excluded from the sample.</p>')
     measured = sum("seconds" in run for run in runs)
     if measured:
         caption = (f"Timed {measured} of {total} attempts, including any build work. "

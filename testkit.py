@@ -24,12 +24,52 @@ def publish_text(path, content):
         Path(temporary.name).unlink(missing_ok=True)
 
 
-def run_command(command, workspace, isolated):
+MAX_SEED = 2**32 - 1
+
+
+def run_command(command, workspace, isolated, seed=None, *, bazel=False):
+    options = {}
+    if seed is not None:
+        if bazel:
+            command = [*command[:-1], f"--test_env=TESTKIT_SEED={seed}",
+                       "--flaky_test_attempts=1", command[-1]]
+        else:
+            options["env"] = dict(os.environ, TESTKIT_SEED=str(seed))
     if not isolated:
-        return subprocess.run(command, cwd=workspace).returncode
+        return subprocess.run(command, cwd=workspace, **options).returncode
     with tempfile.TemporaryDirectory(prefix="testkit-") as folder:
-        env = dict(os.environ, TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
+        env = dict(options.get("env", os.environ), TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
         return subprocess.run(command, cwd=workspace, env=env).returncode
+
+
+def seed_scope(data):
+    """Validate optional seed and replay evidence without accepting executable input."""
+    runs = data["runs"]
+    mode = data.get("seed_mode")
+    if "seed_mode" not in data:
+        if "replay" in data or any("seed" in run for run in runs):
+            raise ValueError("incomplete seed evidence")
+        return None
+    if mode not in ("sequence", "fixed") or data["demo"]:
+        raise ValueError("invalid seed mode")
+    first = runs[0].get("seed")
+    if type(first) is not int or not 0 <= first <= MAX_SEED:
+        raise ValueError("invalid starting seed")
+    requested = data.get("requested_runs", len(runs))
+    if mode == "sequence" and first + requested - 1 > MAX_SEED:
+        raise ValueError("seed overflow")
+    for index, run in enumerate(runs):
+        seed = run.get("seed")
+        if type(seed) is not int or seed != (first + index if mode == "sequence" else first):
+            raise ValueError("invalid seed sequence")
+    if "replay" in data:
+        replay = data["replay"]
+        failed = next((r for r in runs if r["exit_code"]), None)
+        if (not failed or not isinstance(replay, dict) or set(replay) != {"run", "seed", "exit_code"}
+                or any(type(v) is not int for v in replay.values())
+                or replay["run"] != failed["run"] or replay["seed"] != failed["seed"]):
+            raise ValueError("invalid replay")
+    return mode, first, requested if mode == "sequence" else None
 
 
 def valid_case_id(value):
@@ -44,6 +84,9 @@ def main():
     parser.add_argument("--demo", action="store_true")
     parser.add_argument("--rattle-target", metavar="TARGET",
                         help="repeat a Bazel test without cached test results in the current workspace")
+    parser.add_argument("--seed", type=int, help="initial public unsigned 32-bit TESTKIT_SEED")
+    parser.add_argument("--fixed-seed", action="store_true", help="repeat the same seed each time")
+    parser.add_argument("--replay-failure", action="store_true", help="retry the first failed seed once")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--fail-fast", action="store_true",
                         help="stop after the first nonzero exit from a real command")
@@ -73,6 +116,12 @@ def main():
     target = args.rattle_target
     if args.runs < 2 or sum((args.demo, target is not None, bool(cmd))) != 1:
         parser.error("choose --demo, --rattle-target TARGET or -- COMMAND and use at least two runs")
+    if args.seed is None and (args.fixed_seed or args.replay_failure):
+        parser.error("--fixed-seed and --replay-failure require --seed")
+    if args.seed is not None:
+        last = args.seed if args.fixed_seed else args.seed + args.runs - 1
+        if args.demo or args.seed < 0 or last > MAX_SEED:
+            parser.error("use a real command and seeds between 0 and 4294967295")
     if args.attempt_dir and not cmd:
         parser.error("--attempt-dir requires a custom command")
     if args.dry_run and target is not None and args.rattle_dir is None:
@@ -99,20 +148,28 @@ def main():
             print(f"Workspace {args.rattle_dir.resolve()} | Target {target} | Test cache disabled")
         else:
             print("Demo" if args.demo else "Custom command (arguments hidden)")
+        if args.seed is not None:
+            print(f"Seeds {args.seed} to {last} | Replay first failure {args.replay_failure}")
         print(f"Runs {args.runs} | Fail fast {args.fail_fast} | Attempt directory {args.attempt_dir}")
         return 0
 
+    first_failure = None
+    replay = None
     statuses = []
     passed = 0
     for completed in range(1, args.runs + 1):
         elapsed = None
+        seed = args.seed
+        if seed is not None and not args.fixed_seed:
+            seed += completed - 1
         if args.demo:
             status = (completed - 1) % 2
         else:
-            print(f"Starting run {completed}/{args.runs}", flush=True)
+            context = f" (seed {seed})" if seed is not None else ""
+            print(f"Starting run {completed}/{args.runs}{context}", flush=True)
             start = time.monotonic()
             try:
-                status = run_command(cmd, args.rattle_dir, args.attempt_dir)
+                status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None)
             except FileNotFoundError as exc:
                 if target is not None:
                     print("Cannot start Bazel. Check the workspace and install Bazelisk as bazel on PATH.", file=sys.stderr)
@@ -124,8 +181,12 @@ def main():
                 return 2
             elapsed = time.monotonic() - start
         passed += status == 0
+        if status and first_failure is None:
+            first_failure = completed, seed
         if args.json_report:
             entry = {"run": completed, "exit_code": status}
+            if seed is not None:
+                entry["seed"] = seed
             if args.include_timings:
                 entry["seconds"] = elapsed
             statuses.append(entry)
@@ -137,11 +198,26 @@ def main():
             print(f"Stopped after {completed} of {args.runs} requested runs.")
             break
 
+    if args.replay_failure and first_failure:
+        index, seed = first_failure
+        print(f"Replaying run {index} with seed {seed}", flush=True)
+        try:
+            code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None)
+        except OSError:
+            print("Cannot launch replay.", file=sys.stderr)
+            return 2
+        replay = {"run": index, "seed": seed, "exit_code": code}
+        print(f"Replay exit {code} (excluded from the sample)")
+
     label = "ALL PASS" if passed == completed else "ALL FAIL" if not passed else "MIXED"
     print(f"{label}: {passed}/{completed} passed")
     if args.json_report:
         report = {"demo": args.demo, "result": label, "passed": passed,
                   "failed": completed - passed, "runs": statuses}
+        if args.seed is not None:
+            report["seed_mode"] = "fixed" if args.fixed_seed else "sequence"
+        if replay:
+            report["replay"] = replay
         if args.case_id is not None:
             report["case_id"] = args.case_id
         if args.fail_fast:
