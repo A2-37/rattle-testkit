@@ -28,6 +28,32 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 | Check a change before merging | [Compare reports](#compare-two-reports) or [investigate a CI failure](RATTLE_CI.md) | Reports from the same test |
 | Cover another part of Rattle | [Choose a Bazel target](#choose-a-bazel-target) | Prepared Rattle build |
 
+## Preview a run
+
+Use `--dry-run` to validate options before an expensive batch. The local preview shows the resolved workspace, target, requested attempts and test cache setting. Keep paths private. It does not launch a command, query Bazel, verify that a target exists or create a report.
+
+```sh
+python3 testkit.py --dry-run --rattle-dir "$RATTLE_DIR" --runs 5 \
+  --rattle-target //tests/runner/stack:stack_test
+python3 rattle_ci.py --dry-run --workspace "$RATTLE_DIR" --target stack --output new-report
+```
+
+A target preview requires an explicit local label and a Bazel workspace root. Custom command previews hide the arguments. Remove `--dry-run` to execute the plan. A requested output path must be unused and its parent directory must exist.
+
+### Give each attempt its own scratch directory
+
+Use `--attempt-dir` with a trusted custom command that reads `TESTKIT_ATTEMPT_DIR`. This example creates the same marker exclusively on every attempt.
+
+```sh
+python3 testkit.py --attempt-dir --runs 3 -- python3 -c 'import os, pathlib; (pathlib.Path(os.environ["TESTKIT_ATTEMPT_DIR"]) / "marker").touch(exist_ok=False)'
+```
+
+The command keeps its working directory and gets a fresh temporary directory in its environment. Testkit removes that directory when the child finishes. Files the command creates elsewhere remain in place. This option provides scratch space only. It does not isolate other process state or forward the variable through Bazel sandboxes.
+
+### Report safety
+
+Testkit writes a private temporary file beside each result, flushes it and publishes it with a hard link. The first writer to publish wins. A competing writer or an unsupported filesystem produces an error without replacing the destination. Use a local filesystem with hard-link support. A crash can leave a hidden `.testkit-*` file. Publication protects individual files and does not guarantee directory durability after a power loss.
+
 ## Find the failing case
 
 With Git and Python installed, run these commands once. On Windows, use `py` in place of `python3`. The reports are included in the repository, so you can start without a Rattle compiler.

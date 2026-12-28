@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 import stack_cases
+from testkit import publish_text
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
 from failure_stages import IncompleteSample, RUNTIME, checked_attempt, describe
@@ -169,12 +170,13 @@ def save_diagnostics(folder, samples):
     payload = {"schema": 1, "samples": samples}
     if "setup" in samples:
         payload["kind"] = "setup_failure"
-    (folder / "diagnostics.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    publish_text(folder / "diagnostics.json", json.dumps(payload, indent=2) + "\n")
     return "\n".join(describe(name, rows) for name, rows in samples.items())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="validate inputs and show the local plan")
     parser.add_argument("--workspace", type=Path, required=True, help="inner Rattle directory")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--target", choices=TARGETS, default="stack")
@@ -191,7 +193,7 @@ def main():
     diagnostics = {} if args.diagnose else None
     stage = "project configuration" if args.project else "setup"
     try:
-        if args.output.exists() or args.output.is_symlink():
+        if args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir():
             parser.error("choose a new output folder")
         project = read_project(args.project) if args.project else None
         if project:
@@ -199,7 +201,7 @@ def main():
         stage = "setup"
         workspace = args.workspace.resolve()
         if not (workspace / "MODULE.bazel").is_file():
-            if args.diagnose:
+            if args.diagnose and not args.dry_run:
                 raise IncompleteSample([])
             parser.error("expected an inner Rattle workspace with MODULE.bazel")
         stage = "baseline"
@@ -207,31 +209,39 @@ def main():
         source = "saved report"
         if args.baseline:
             previous = clean(read_report(args.baseline), target, project)
-        elif args.base_testkit:
+        if args.dry_run:
+            if args.base_testkit and not args.base_testkit.is_file():
+                parser.error("expected a base Testkit script")
+            samples = "baseline and candidate" if args.base_testkit else "candidate"
+            print(f"Workspace {workspace} | Target {target} | Test cache disabled")
+            print(f"Runs {ATTEMPTS} per sample | New samples {samples}")
+            return 0
+        if args.base_testkit:
             source = "fresh run of the base revision"
             previous = measure(workspace, target, args.base_testkit, "baseline", project, diagnostics)
         stage = "candidate"
         current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
         stage = "report"
         args.output.mkdir()
-        reports = []
-        for name, data in (("baseline", previous), ("candidate", current)):
-            if data:
-                reports.append(data)
-                (args.output / (name + ".json")).write_text(json.dumps(data) + "\n", encoding="utf-8")
-        (args.output / "dashboard.html").write_text(render(reports), encoding="utf-8")
+        reports = [current]
+        if previous:
+            reports.insert(0, previous)
+            publish_text(args.output / "baseline.json", json.dumps(previous) + "\n")
+        publish_text(args.output / "dashboard.html", render(reports))
         if project:
             write_junit(current, args.output / "junit.xml")
         summary, higher = summarize(current, previous, source, logs)
         if diagnostics:
             summary += "\n" + save_diagnostics(args.output, diagnostics)
-        (args.output / "summary.md").write_text(summary, encoding="utf-8")
+        publish_text(args.output / "summary.md", summary)
+        # A candidate is consumable only once all companion files are complete.
+        publish_text(args.output / "candidate.json", json.dumps(current) + "\n")
     except IncompleteSample as failure:
         error = f"Unable to verify {stage}. No complete sample."
         try:
             args.output.mkdir()
             summary = save_diagnostics(args.output, {stage: failure.rows})
-            (args.output / "summary.md").write_text(summary, encoding="utf-8")
+            publish_text(args.output / "summary.md", summary)
         except OSError:
             summary = describe(stage, failure.rows) + "Unable to save diagnostics."
         announce(summary, error)
@@ -240,6 +250,8 @@ def main():
         error = ("Invalid project configuration. Check the target, case ID and public case names."
                  if stage == "project configuration" else
                  f"Unable to verify {stage} for {target}. Check the workspace, Bazel events and logs.")
+        if args.dry_run:
+            parser.error(error)
         announce(error + (f" [Job log]({logs})" if logs else ""), error)
         return 2
 

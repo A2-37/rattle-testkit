@@ -3,7 +3,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 
-from testkit import valid_case_id
+from testkit import publish_text, valid_case_id
 
 
 def unique_fields(pairs):
@@ -59,4 +59,4 @@ def write_junit(report, path):
                 ET.SubElement(case, "failure", type=status, message=status)
                 failed += 1
         suite.attrib.update(tests=str(len(cases)), failures=str(failed), skipped=str(skipped), errors="0")
-    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+    publish_text(path, ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8"))

@@ -1,11 +1,35 @@
 """Repeat a trusted test command and report inconsistent exit statuses."""
 import argparse
 import json
+import os
+import tempfile
 from pathlib import Path
 import re
 import subprocess
 import sys
 import time
+
+
+def publish_text(path, content):
+    """Link a complete sibling into place exclusively. Never replace a winner."""
+    temporary = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=str(path.parent), prefix=".testkit-", delete=False)
+    try:
+        with temporary:
+            temporary.write(content)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.link(temporary.name, path)
+    finally:
+        Path(temporary.name).unlink(missing_ok=True)
+
+
+def run_command(command, workspace, isolated):
+    if not isolated:
+        return subprocess.run(command, cwd=workspace).returncode
+    with tempfile.TemporaryDirectory(prefix="testkit-") as folder:
+        env = dict(os.environ, TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
+        return subprocess.run(command, cwd=workspace, env=env).returncode
 
 
 def valid_case_id(value):
@@ -14,6 +38,9 @@ def valid_case_id(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--dry-run", action="store_true", help="validate and preview locally without running")
+    parser.add_argument("--attempt-dir", action="store_true",
+                        help="provide a new TESTKIT_ATTEMPT_DIR to each custom command")
     parser.add_argument("--demo", action="store_true")
     parser.add_argument("--rattle-target", metavar="TARGET",
                         help="repeat a Bazel test without cached test results in the current workspace")
@@ -46,6 +73,10 @@ def main():
     target = args.rattle_target
     if args.runs < 2 or sum((args.demo, target is not None, bool(cmd))) != 1:
         parser.error("choose --demo, --rattle-target TARGET or -- COMMAND and use at least two runs")
+    if args.attempt_dir and not cmd:
+        parser.error("--attempt-dir requires a custom command")
+    if args.dry_run and target is not None and args.rattle_dir is None:
+        args.rattle_dir = Path.cwd()
     if args.rattle_dir is not None:
         if target is None:
             parser.error("--rattle-dir requires --rattle-target")
@@ -61,6 +92,16 @@ def main():
                              or not args.json_report.parent.is_dir()):
         parser.error("--json-report needs a new file in an existing directory")
 
+    if args.dry_run:
+        if target is not None:
+            if not re.fullmatch(r"//[a-zA-Z0-9_./-]*:[a-zA-Z0-9_.+-]+", target):
+                parser.error("preview requires an explicit local //package:target")
+            print(f"Workspace {args.rattle_dir.resolve()} | Target {target} | Test cache disabled")
+        else:
+            print("Demo" if args.demo else "Custom command (arguments hidden)")
+        print(f"Runs {args.runs} | Fail fast {args.fail_fast} | Attempt directory {args.attempt_dir}")
+        return 0
+
     statuses = []
     passed = 0
     for completed in range(1, args.runs + 1):
@@ -71,7 +112,7 @@ def main():
             print(f"Starting run {completed}/{args.runs}", flush=True)
             start = time.monotonic()
             try:
-                status = subprocess.run(cmd, cwd=args.rattle_dir).returncode
+                status = run_command(cmd, args.rattle_dir, args.attempt_dir)
             except FileNotFoundError as exc:
                 if target is not None:
                     print("Cannot start Bazel. Check the workspace and install Bazelisk as bazel on PATH.", file=sys.stderr)
@@ -106,11 +147,9 @@ def main():
         if args.fail_fast:
             report["requested_runs"] = args.runs
         try:
-            with args.json_report.open("x", encoding="utf-8") as stream:
-                json.dump(report, stream, indent=2)
-                stream.write("\n")
-        except OSError as exc:
-            print(f"Cannot save report: {exc}", file=sys.stderr)
+            publish_text(args.json_report, json.dumps(report, indent=2) + "\n")
+        except OSError:
+            print("Cannot save report. Use a new file on a writable volume with hard links.", file=sys.stderr)
             return 2
     return 0 if args.demo or passed == completed else 1
 
