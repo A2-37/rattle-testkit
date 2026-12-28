@@ -1,0 +1,84 @@
+# Copy to .github/workflows/rattle-suite.yml in a trusted private repository.
+# Protect the environment and use a fresh, isolated runner for every job.
+name: Rattle suite
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    environment: reviewed-rattle
+    runs-on: [self-hosted, linux, rattle]
+    timeout-minutes: 120
+    env:
+      MODULE_DIR: ${{ vars.RATTLE_DIR }}
+      PROFILE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'complete' || 'smoke' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Stage reviewed packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$MODULE_DIR/build/rattle"
+          test -f "$MODULE_DIR/MODULE.bazel"
+          mkdir -- "$MODULE_DIR/projects"
+          cp -R -- projects/. "$MODULE_DIR/projects/"
+      - name: Look for a successful smoke baseline at the exact base commit
+        if: github.event_name == 'pull_request'
+        id: previous
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions/workflows/rattle-suite.yml/runs"
+          run=$(gh api "$api?branch=main&event=push&head_sha=$BASE&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [[ -z "$run" ]]; then
+            echo "No baseline at this commit. Running a first sample."
+            exit 0
+          fi
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n rattle-smoke -D "$RUNNER_TEMP/previous"
+          test -s "$RUNNER_TEMP/previous/suite.json"
+          echo "path=$RUNNER_TEMP/previous" >> "$GITHUB_OUTPUT"
+      - name: Run suite
+        uses: ./testkit
+        with:
+          workspace: ${{ env.MODULE_DIR }}
+          suite: suites/${{ env.PROFILE }}.json
+          baseline: ${{ steps.previous.outputs.path }}
+          output: ${{ runner.temp }}/suite-results
+      - name: Save reviewed report fields
+        if: success() || failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: rattle-${{ env.PROFILE }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/suite-results/suite.json
+            ${{ runner.temp }}/suite-results/dashboard.html
+            ${{ runner.temp }}/suite-results/summary.md
+            ${{ runner.temp }}/suite-results/junit.xml
+            ${{ runner.temp }}/suite-results/target-*/candidate.json
+            ${{ runner.temp }}/suite-results/target-*/baseline.json
+            ${{ runner.temp }}/suite-results/target-*/diagnostics.json
+            ${{ runner.temp }}/suite-results/target-*/dashboard.html
+            ${{ runner.temp }}/suite-results/target-*/summary.md
+            ${{ runner.temp }}/suite-results/target-*/junit.xml

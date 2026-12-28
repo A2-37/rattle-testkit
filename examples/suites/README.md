@@ -19,6 +19,12 @@ python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/complete.
 
 Check `summary.md` and `suite.json` in the output directory. For each completed target open `target-<case_id>/dashboard.html`, `candidate.json`, `diagnostics.json` or `junit.xml`. The root index is published last. Discard a run missing its index for comparison purposes. Keep logs and build trees private.
 
+## Read a consolidated report
+
+Open the root `dashboard.html` with all the subdirectories in place. The cards count targets. Each row counts attempts and links to the matching target's history or build diagnostics. The comparison column shows unsuccessful attempts over completed attempts for that target in the baseline and current sample. A dash means unavailable. A case timeout inside a failed target is still a target failure. Open its case history to distinguish them.
+
+For CI consumers, use the root `junit.xml` once. Importing the per-target files alongside it would double-count results. Each completed attempt retains its individual cases, ignored cases and target fallback when details are unavailable. An incomplete sample adds one target-level error. A target omitted by `--fail-fast` adds one skipped record. Neither record represents an executed Rattle case. The suite exit code remains authoritative.
+
 ## Bring your own projects
 
 Create a JSON file with one field, such as the following file next to two [project manifests](../projects/README.md#how-do-i-use-my-own-tests).
@@ -83,3 +89,24 @@ The general command runner sees one exit per invocation. Bazel can retry a faile
 ```
 
 Disabling [test result caching](https://bazel.build/reference/command-line-reference#flag--cache_test_results) forces another test execution while allowing reusable compiler and build outputs. The suite uses these flags for each of three independent invocations per target. It requires one matching uncached result per invocation. Extra or conflicting results leave the sample unverified. See the [evidence rules](../../RATTLE_CI.md#read-a-verified-attempt).
+
+## Run smoke tests before merge and schedule full regressions
+
+The [workflow template](rattle-suite.yml) is for a trusted private GitHub repository. It is an example outside Testkit's active workflows. It runs the smoke suite for same-repository pull requests to `main` and pushes to `main`. A daily schedule at 04:23 UTC and manual dispatch select the complete suite.
+
+1. Pin a reviewed Testkit revision as a public submodule at `testkit/`. Copy `examples/suites/smoke.json` and `complete.json` into your own `suites/` directory. Put the corresponding packages with manifests in `projects/`. Keep the relative paths or replace them with your own. For the supplied profiles, copy all six package directories.
+2. Use a disposable Linux runner labeled `rattle` with Python, Bash, Bazelisk as `bazel`, GitHub CLI and a trusted existing Rattle compiler. Set the repository variable `RATTLE_DIR` to a fresh inner module outside the checkout. Provision the module without `projects/`. The workflow creates that directory. The local starter setup already populates it, so use a separate snapshot for CI.
+3. Configure the `reviewed-rattle` environment with required review before running contributions and restrict runner access to trusted workflows and users. Review code, submodules and manifests before allowing a job. Never execute untrusted changes on a privileged host.
+4. Copy the template to `.github/workflows/rattle-suite.yml` on the default branch. Keep the filename for baseline lookup. Run a manual check and inspect the `rattle-complete` artifact. Extract the entire artifact to follow relative links.
+
+A PR uses a successful `main` smoke artifact for its **exact base SHA**. If no matching run exists, the check reports a first sample. If a matching run exists but its artifact is unavailable or incompatible, investigate and regenerate the trusted baseline. Artifacts expire after seven days. The comparison is per project. A failing candidate still blocks CI even when its rate improved.
+
+For an existing workflow, use the [composite action](../../action.yml) after staging the reviewed packages. Supply exactly one of `project` and `suite`. Suite diagnostics are automatic.
+
+```yaml
+- uses: ./testkit
+  with:
+    workspace: ${{ vars.RATTLE_DIR }}
+    suite: suites/smoke.json
+    output: ${{ runner.temp }}/results
+```

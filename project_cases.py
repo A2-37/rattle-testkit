@@ -39,7 +39,7 @@ def read_project(path):
     return data
 
 
-def write_junit(report, path):
+def junit_tree(report):
     """Emit one suite per attempt, preserving failure even without case details."""
     root = ET.Element("testsuites")
     for run in report["runs"]:
@@ -59,4 +59,8 @@ def write_junit(report, path):
                 ET.SubElement(case, "failure", type=status, message=status)
                 failed += 1
         suite.attrib.update(tests=str(len(cases)), failures=str(failed), skipped=str(skipped), errors="0")
-    publish_text(path, ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8"))
+    return root
+
+
+def write_junit(report, path):
+    publish_text(path, ET.tostring(junit_tree(report), encoding="utf-8", xml_declaration=True).decode("utf-8"))

@@ -10,6 +10,7 @@ import tempfile
 
 import stack_cases
 import suite_plan
+from suite_report import publish_overview
 from testkit import publish_text
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
@@ -210,6 +211,7 @@ def run_suite(args, workspace):
 
     args.output.mkdir()
     rows = []
+    reports = {}
     result = 0
     for project in projects:
         target = project["target"]
@@ -230,6 +232,7 @@ def run_suite(args, workspace):
                                                           if r["kind"] not in RUNTIME}))
             result = 2
             continue
+        reports[key] = current
         previous = baselines.get(key)
         save_sample(output, current, previous, project, diagnostics, "saved report")
         counts = outcome_counts(current)
@@ -249,6 +252,7 @@ def run_suite(args, workspace):
         lines.append(f'- `{row["target"]}` - {detail}')
     summary = "\n".join(lines) + "\n"
     publish_text(args.output / "summary.md", summary)
+    publish_overview(args.output, rows, reports, baselines)
     publish_text(args.output / "suite.json", json.dumps({"schema": 1, "targets": rows}, indent=2) + "\n")
     announce(summary, "Review suite results" if result else None)
     return result
