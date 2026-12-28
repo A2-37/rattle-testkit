@@ -7,10 +7,11 @@ from string import Template
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-KIT = "https://github.com/karthik1219/rattle-testkit/blob/107bcd571d8cb0543fe1b99ac4b9a6252e799b46/"
+KIT = "https://github.com/karthik1219/rattle-testkit/blob/b80b5f8ade8ff90e1ff46d8861a7fd78192fbff8/"
 PAGES = {
     "README": "Start here",
     "COOKBOOK": "Testing cookbook",
+    "TECHNIQUES": "Six techniques",
     "TROUBLESHOOTING": "Troubleshooting",
     "LABS": "Evidence lab",
     "RESEARCH": "How Rattle works",
@@ -66,6 +67,20 @@ Choose the case that failed only during the middle phase.</p>
 <p id="feedback" aria-live="polite">Select a case to check your diagnosis.</p></aside>"""
 
 
+MUTATION_EXERCISE = """<aside class="exercise" id="mutants">
+<div class="over">Offline exercise · Gate passes</div>
+<h3>Which tests would you keep?</h3>
+<p>Start with a valid guest. Add cases until both changes are detected, then
+remove any redundant tests. This simulation uses the truth table above.</p>
+<fieldset><legend>Include these cases</legend>
+<label><input type="checkbox" checked value="11"> Both</label>
+<label><input type="checkbox" value="10"> Badge only</label>
+<label><input type="checkbox" value="01"> Booking only</label>
+<label><input type="checkbox" value="00"> Neither</label>
+</fieldset>
+<p id="score" aria-live="polite"></p></aside>"""
+
+
 def section(tag, md):
     source = (HERE / (tag + ".md")).read_text(encoding="utf-8")
     for other in PAGES:
@@ -75,6 +90,8 @@ def section(tag, md):
     if tag == "README":
         heading = "<h2>Start with your task</h2>"
         body = body.replace(heading, exercise() + heading)
+    if tag == "TECHNIQUES":
+        body = body.replace("<!-- mutation-exercise -->", MUTATION_EXERCISE)
     if tag in FILTERS:
         field = FILTERS[tag]
         control = f"""<div class="search">

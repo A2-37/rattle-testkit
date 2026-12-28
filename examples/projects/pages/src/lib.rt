@@ -1,0 +1,23 @@
+// A partial page still needs a page in the index.
+pub fn page_count(rows: u8) -> u8 {
+    if rows % 10 == 0 {
+        rows / 10
+    } else {
+        rows / 10 + 1
+    }
+}
+
+#[test]
+fn empty_index() {
+    assert_eq!(page_count(0), 0);
+}
+
+#[test]
+fn full_pages() {
+    assert_eq!(page_count(20), 2);
+}
+
+#[test]
+fn last_row_visible() {
+    assert_eq!(page_count(21), 3);
+}

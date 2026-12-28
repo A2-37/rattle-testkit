@@ -46,6 +46,9 @@ button,input{font:inherit;color:#164347;background:#fff;border:1px solid #aac0bb
 button{cursor:pointer;font-size:14px;font-weight:600}button:hover,button[aria-pressed=true]{color:white;background:#155b50}
 #feedback{margin:14px 0 0;color:#26565b}
 .search{margin-top:24px}.search label{font-weight:650}input{flex:1;min-width:min(170px,100%)}output{font-size:14px}
+#mutants fieldset{border:1px solid #ccd7d3;border-radius:8px;display:flex;flex-wrap:wrap;gap:12px;min-width:0}
+#mutants label{cursor:pointer}#mutants input{min-width:0;accent-color:#116349}
+#score{font-weight:600;color:#12483f}
 details{padding:16px 20px;border-radius:8px;background:#e4eee8}summary{cursor:pointer;font-weight:650}
 :focus-visible{outline:3px solid #d68a26;outline-offset:3px}
 footer{font-size:13px;padding:15px 0;border-top:1px solid #ccd7d3;color:#4a636b}
@@ -90,6 +93,21 @@ document.querySelectorAll('[data-search]').forEach(table => {
     input.addEventListener('input', filter);
     filter();
 });
+
+const choices = document.getElementById('mutants');
+function scoreMutants() {
+    const cases = Array.from(choices.querySelectorAll('input:checked'), input => input.value);
+    const killed = [
+        cases.some(([badge, booking]) => badge !== booking),
+        cases.includes('00')
+    ];
+    const names = ['OR', 'Equality'];
+    const results = killed.map((hit, i) => names[i] + (hit ? ' detected' : ' survived'));
+    document.getElementById('score').textContent = killed.filter(Boolean).length
+        + '/2 detected · ' + results.join(' · ');
+}
+choices.addEventListener('change', scoreMutants);
+scoreMutants();
 
 const buttons = Array.from(document.querySelectorAll('[data-answer]'));
 buttons.forEach(button => button.addEventListener('click', () => {

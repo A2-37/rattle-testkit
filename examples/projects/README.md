@@ -2,6 +2,8 @@
 
 Start with **[admission](admission/src/lib.rt)** to catch a boundary bug at runtime. Choose **[packing](packing/src/lib.rt)** to see how a contract can reject a build before tests run. Each library has its own Bazel package, tests and public case list. Both use the same runner.
 
+The [six testing techniques](../../docs/community/TECHNIQUES.md) use these two projects plus fares, orders, gate passes and pagination. After setup, `cookbook.py` stages its own copies from Testkit and checks each deliberate change and repair automatically.
+
 ## Prepare a disposable workspace
 
 Use a trusted Linux or WSL2 development machine with Python 3.8+, Git, Bash, tar, Bazelisk available as `bazel` and the existing compiler for [Rattle 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). Use trusted code only. Rattle is a research preview. See [upstream limitations](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md#security-considerations).

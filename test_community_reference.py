@@ -52,6 +52,15 @@ class CommunityGuide(unittest.TestCase):
         self.assertCountEqual(guide.FILTERS.values(), self.html.filters)
         self.assertEqual(self.page.count('data-answer="'), 4)
 
+    def test_all_cookbook_recipes_have_source_links_and_answers(self):
+        from cookbook import RECIPES
+        source = (guide.HERE / "TECHNIQUES.md").read_text(encoding="utf-8")
+        self.assertEqual(source.count("<summary>"), len(RECIPES))
+        self.assertIn(guide.MUTATION_EXERCISE, self.page)
+        for name, (package, _) in RECIPES.items():
+            self.assertIn("--only " + name, source)
+            self.assertIn(guide.KIT + "examples/projects/" + package + "/src/lib.rt", self.html.links)
+
     def test_page_is_current(self):
         self.assertIn("Source digest " + guide.digest(), self.page,
                       "Run docs/community/build_guide.py after changing the guide")

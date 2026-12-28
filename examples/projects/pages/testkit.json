@@ -1,0 +1,9 @@
+{
+  "case_id": "pages-v1",
+  "target": "//projects/pages:pages_test",
+  "case_names": [
+    "pages::empty_index",
+    "pages::full_pages",
+    "pages::last_row_visible"
+  ]
+}

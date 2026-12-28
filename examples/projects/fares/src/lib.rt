@@ -1,0 +1,25 @@
+// A ticket costs 0 for ages 0–5, 2 for ages 6–17 and 5 for ages 18–255.
+pub fn price(age: u8) -> u8 {
+    if age < 6 {
+        0
+    } else if age < 18 {
+        2
+    } else {
+        5
+    }
+}
+
+#[test]
+fn free_child() {
+    assert_eq!(price(3), 0);
+}
+
+#[test]
+fn youth() {
+    assert_eq!(price(12), 2);
+}
+
+#[test]
+fn adult() {
+    assert_eq!(price(40), 5);
+}

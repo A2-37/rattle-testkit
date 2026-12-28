@@ -8,6 +8,7 @@ This independent community guide pairs [Rattle Testkit](https://github.com/karth
 
 | I want to… | Where to begin | What I need |
 | --- | --- | --- |
+| Practice six test design techniques | [Six worked recipes](TECHNIQUES.md) | Predict results offline or check them with a prepared compiler |
 | Start as a QA engineer | [Testing cookbook](COOKBOOK.md) | Try an offline recording, then the admission boundary exercise |
 | Start as a developer | [Contracts and proofs](RESEARCH.md) | Read the worked example, then try the packing library |
 | Set up project reporting | [CI path](COOKBOOK.md) | Existing Linux or WSL2 build for live checks |

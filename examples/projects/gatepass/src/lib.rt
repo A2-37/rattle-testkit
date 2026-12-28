@@ -1,0 +1,24 @@
+// A valid badge and a current booking are both required.
+pub fn allowed(badge: bool, booking: bool) -> bool {
+    badge && booking
+}
+
+#[test]
+fn both() {
+    assert!(allowed(true, true));
+}
+
+#[test]
+fn badge_only() {
+    assert!(!allowed(true, false));
+}
+
+#[test]
+fn booking_only() {
+    assert!(!allowed(false, true));
+}
+
+#[test]
+fn neither() {
+    assert!(!allowed(false, false));
+}

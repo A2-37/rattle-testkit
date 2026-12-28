@@ -1,0 +1,10 @@
+{
+  "case_id": "gatepass-v1",
+  "target": "//projects/gatepass:gatepass_test",
+  "case_names": [
+    "gatepass::both",
+    "gatepass::badge_only",
+    "gatepass::booking_only",
+    "gatepass::neither"
+  ]
+}

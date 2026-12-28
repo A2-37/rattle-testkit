@@ -1,0 +1,19 @@
+// Accept orders of one to twelve tickets, inclusive.
+pub fn accepts(count: u8) -> bool {
+    count > 0 && count <= 12
+}
+
+#[test]
+fn empty_order() {
+    assert!(!accepts(0));
+}
+
+#[test]
+fn valid_order() {
+    assert!(accepts(6));
+}
+
+#[test]
+fn too_many() {
+    assert!(!accepts(13));
+}
