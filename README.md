@@ -28,6 +28,7 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 
 | What do you want to do? | Start here | What you need |
 | --- | --- | --- |
+| Test generated inputs and measure nine mutations | [Property and mutation lab](examples/properties/README.md) | Existing Linux or WSL2 build |
 | Catch a boundary error in a library | [Admission example](examples/projects/README.md#how-do-i-catch-an-off-by-one-error) | Existing Linux or WSL2 build |
 | Diagnose an unsatisfied contract | [Packing example](examples/projects/README.md#what-does-a-rejected-contract-look-like) | Existing Linux or WSL2 build |
 | Investigate a real, recorded failure | [Explore six stack runs](#find-the-failing-case) | Python 3.8+ |
