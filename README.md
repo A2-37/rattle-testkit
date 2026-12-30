@@ -477,3 +477,20 @@ python3 junit.py deadlines.json -o deadlines.xml
 Each attempt and replay gets a separate deadline. When the wait expires, Python kills and waits for the direct child. Launch and cleanup can take extra time. Descendants and shared services may continue. The runner never calls `bazel shutdown`. Use a trusted command that manages its workers. If lingering work could interfere with the next attempt, use `--fail-fast` and inspect local state before continuing.
 
 The report records `timeout_seconds`. An expired attempt has `process_timeout: true` and a null `exit_code`. It counts as unsuccessful, is shown separately in HTML and becomes a JUnit error. A command returning 3 or 124 still has an ordinary exit. Compare only matching deadlines. See [verified CI deadlines](RATTLE_CI.md#bazel-client-deadlines) for the adapter policy.
+
+## Keep only unsuccessful output
+
+Use `testkit.py --failure-logs DIR` with a trusted command or `--rattle-target`. Choose a **new local directory outside Git and CI artifact folders**. The default still streams child output to the console. Capture mode combines stdout and stderr as bytes, suppresses their console output and discards successful output. A new directory is created even if every attempt passes.
+
+```bash
+lab="$(mktemp -d)"
+python3 testkit.py --failure-logs "$lab/private" --seed 11 --replay-failure \
+  --json-report "$lab/sample.json" -- python3 -c \
+  'import os,sys;print("Checking quantity");sys.exit(1 if os.environ["TESTKIT_SEED"]=="12" else 0)'
+```
+
+Expect exit 1. Inspect `attempt-000002.log` and `replay-000002.log` locally. Match file numbers to the original attempt and seed. Check the console summary for truncated or omitted logs. For a process timeout the file may be empty if the child never flushed its output. An inherited output handle that stays open after the child exits can prevent capture from completing and cause exit 2.
+
+- `--log-bytes` keeps the first 65,536 bytes per file by default, up to 1 MiB. `--log-total-bytes` defaults to 8 MiB, up to 64 MiB. At most 1,000 files are saved. These budgets cover file contents. Later failures still affect the verdict when storage runs out.
+- Files are created exclusively. Keep the directory under your control. A conflicting destination or capture error stops the run with exit 2. Use a fresh path for the next run.
+- Logs may contain secrets and machine paths. Never publish them automatically. Only share reviewed, redacted excerpts. The JSON report includes neither log contents nor log paths. The verified CI action keeps raw capture disabled.
