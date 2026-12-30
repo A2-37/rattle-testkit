@@ -64,3 +64,16 @@ Each stage defaults to two warmups and twenty measured fresh processes. The enti
 The [Rattle driver](stockload/src/main.rt) varies stock between 6 and 20, cycles quantities from 0 to 15, and checks acceptance, conservation of stock and discount on every order. `work_ns` measures the loop including these checks using a monotonic clock inside the program. This is the basis of the reported batch times and orders per second. `elapsed_ns` separately records the whole process. Very small batches can be dominated by timer overhead.
 
 Use only the trusted driver. Its single output line contains the requested count and positive elapsed nanoseconds. Failed stages have no performance summary and stop the profile. A missing or invalid response exits 2. Only consider a profile complete when every stage succeeds. These are sequential workloads on a pure library. They cannot establish concurrent capacity, service latency or a long-running process's memory behavior.
+
+## Measure CPU and peak resident memory
+
+Add `--resources` to a custom command or the inventory driver. Linux and WSL2 with `wait4` record per-child user and system CPU seconds and peak resident set size (KiB). Other hosts explicitly report unavailable and still measure time. The instrumentation setting is part of compatibility.
+
+```bash
+python3 benchmark.py --resources --warmup 1 --runs 10 --json-report cpu.json -- \
+  python3 -c 'import sys; data=bytearray(8000000); sys.exit(sum(data)!=0)'
+```
+
+CPU percent is total measured CPU time divided by total measured whole-process wall time, multiplied by 100. Multiple threads can exceed 100%. Peak memory is the maximum reported child RSS. Growth is the last minus first measured peak. A missing peak leaves the aggregate unavailable. Warmups remain separate.
+
+The OS can include launcher overhead and accounting for descendants waited on by the child. Very short commands are sensitive to timer resolution and process launch costs. On Linux without a usable PID file descriptor the wait can add about a millisecond of polling latency. Repeated child peaks cannot establish a memory leak in a persistent service. No host-wide monitoring is performed. The verified Bazel mode refuses resource tracking because a shared server is outside the measured process.

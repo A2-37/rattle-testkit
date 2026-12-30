@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 
+import resource_monitor
 from benchmark import collect, validate_plan
 from testkit import deadline, publish_text
 
@@ -30,6 +31,13 @@ def driver_time(raw, units):
 def invoke(driver, plan):
     units = plan["units"]
     measured = None
+    if plan.get("resource_mode") == "linux-wait4":
+        elapsed, code, raw, usage = resource_monitor.observe(
+            [str(driver), str(units)], plan["timeout_seconds"], response=True)
+        if code == 0:
+            measured = driver_time(raw, units)
+        status = "process_timeout" if code is None else "fail" if code else "pass"
+        return dict(elapsed_ns=elapsed, work_ns=measured, status=status, exit_code=code, usage=usage)
     start = time.perf_counter_ns()
     try:
         child = subprocess.run([str(driver), str(units)], stdout=subprocess.PIPE,
@@ -54,6 +62,7 @@ def main(argv=None):
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--runs", type=int, default=20)
     parser.add_argument("--timeout", type=deadline, default=30)
+    parser.add_argument("--resources", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -64,6 +73,8 @@ def main(argv=None):
                         host_id=args.host_id, toolchain_id=args.toolchain_id,
                         mode="inventory", target=None, units=units, warmup=args.warmup,
                         runs=args.runs, timeout_seconds=args.timeout)
+            if args.resources:
+                plan["resource_mode"] = resource_monitor.method()
             validate_plan(plan)
             plans.append(plan)
         if len(plans) * (args.warmup + args.runs) > 2000:
@@ -77,6 +88,8 @@ def main(argv=None):
             if stats is None:
                 print("Unsuccessful stage. Stopping the profile.", file=sys.stderr)
                 return 1
+            if args.resources:
+                print(resource_monitor.describe(report))
             print(f'{plan["case_id"]} | {plan["units"]} orders | '
                   f'{stats["median_s"] * 1e6:.3f} us median | '
                   f'{stats["units_per_second"]:.0f} orders/s', flush=True)
