@@ -1,0 +1,37 @@
+// One process with scoped workers. Only the start and output are synchronized.
+use std::sync::{Barrier, Mutex};
+use std::thread;
+use std::time::Instant;
+
+#[unconfined]
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let workers: usize = args.next().unwrap().parse().unwrap();
+    let requests: usize = args.next().unwrap().parse().unwrap();
+    let seed: usize = args.next().unwrap().parse().unwrap();
+    assert!(workers > 0 && workers <= 100 && workers <= requests && requests <= 10000);
+    assert!(seed <= 4294967295);
+    let gate = &Barrier::new(workers);
+    let output = &Mutex::new(());
+    thread::scope(|scope| {
+        for worker in 0..workers {
+            scope.spawn(move || {
+                gate.wait();
+                let mut id = worker;
+                while id < requests {
+                    let value = seed.checked_add(id.checked_mul(37).unwrap()).unwrap() % 256;
+                    let start = Instant::now();
+                    let mut total = 0usize;
+                    for n in 0..value {
+                        total = total.checked_add(n).unwrap();
+                    }
+                    let ns = start.elapsed().as_nanos();
+                    let guard = output.lock();
+                    println!("{id} {worker} {value} {total} {ns}");
+                    drop(guard);
+                    id = id.checked_add(workers).unwrap();
+                }
+            });
+        }
+    });
+}
