@@ -36,14 +36,17 @@ def deadline(value):
 
 
 def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout=None,
-                logs=None, label=None):
+                logs=None, label=None, environment=None, isolated_cwd=False):
     options = {} if timeout is None else {"timeout": timeout}
+    if environment is not None:
+        options["env"] = environment
     if seed is not None:
         if bazel:
             command = [*command[:-1], f"--test_env=TESTKIT_SEED={seed}",
                        "--flaky_test_attempts=1", command[-1]]
         else:
-            options["env"] = dict(os.environ, TESTKIT_SEED=str(seed))
+            options["env"] = dict(options.get("env", os.environ), TESTKIT_SEED=str(seed))
+
     def invoke():
         if logs is not None:
             return logs.run(command, label, cwd=workspace, **options)
@@ -54,6 +57,8 @@ def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout
     with tempfile.TemporaryDirectory(prefix="testkit-") as folder:
         env = dict(options.get("env", os.environ), TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
         options["env"] = env
+        if isolated_cwd:
+            workspace = folder
         return invoke()
 
 
@@ -104,6 +109,10 @@ def valid_case_id(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--dry-run", action="store_true", help="validate and preview locally without running")
+    parser.add_argument("--clean-env", action="store_true", help="start with an empty child environment")
+    parser.add_argument("--pass-env", action="append", default=[], metavar="NAME",
+                        help="allow a named variable from the parent with --clean-env")
+    parser.add_argument("--isolated-cwd", action="store_true", help="run custom commands in new scratch folders")
     parser.add_argument("--attempt-dir", action="store_true",
                         help="provide a new TESTKIT_ATTEMPT_DIR to each custom command")
     parser.add_argument("--demo", action="store_true")
@@ -153,6 +162,20 @@ def main():
         last = args.seed if args.fixed_seed else args.seed + args.runs - 1
         if args.demo or args.seed < 0 or last > MAX_SEED:
             parser.error("use a real command and seeds between 0 and 4294967295")
+    if args.isolated_cwd:
+        args.attempt_dir = True
+    environment = None
+    if args.pass_env and not args.clean_env:
+        parser.error("--pass-env requires --clean-env")
+    if args.clean_env:
+        if args.demo:
+            parser.error("--clean-env requires a real command")
+        environment = {}
+        for name in args.pass_env:
+            if (not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name) or name not in os.environ
+                    or name.upper() in ("TESTKIT_SEED", "TESTKIT_ATTEMPT_DIR")):
+                parser.error("allow only available variable names, excluding Testkit-managed inputs")
+            environment[name] = os.environ[name]
     if args.attempt_dir and not cmd:
         parser.error("--attempt-dir requires a custom command")
     if args.dry_run and target is not None and args.rattle_dir is None:
@@ -201,6 +224,8 @@ def main():
             print(f"Workspace {args.rattle_dir.resolve()} | Target {target} | Test cache disabled")
         else:
             print("Demo" if args.demo else "Custom command (arguments hidden)")
+        if args.clean_env:
+            print(f"Parent variables selected {len(environment)} | Isolated working directory {args.isolated_cwd}")
         if args.timeout is not None:
             print(f"Process deadline {args.timeout} seconds")
         if args.seed is not None:
@@ -208,6 +233,8 @@ def main():
         print(f"Runs {args.runs} | Fail fast {args.fail_fast} | Attempt directory {args.attempt_dir}")
         return 0
 
+    controls = dict(bazel=target is not None, timeout=args.timeout, logs=logs,
+                    environment=environment, isolated_cwd=args.isolated_cwd)
     first_failure = None
     replay = None
     statuses = []
@@ -224,8 +251,8 @@ def main():
             print(f"Starting run {completed}/{args.runs}{context}", flush=True)
             start = time.monotonic()
             try:
-                status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
-                                     timeout=args.timeout, logs=logs, label=f"attempt-{completed:06d}")
+                status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed,
+                                     label=f"attempt-{completed:06d}", **controls)
             except subprocess.TimeoutExpired:
                 status = None
             except FileNotFoundError as exc:
@@ -270,8 +297,8 @@ def main():
         index, seed = first_failure
         print(f"Replaying run {index} with seed {seed}", flush=True)
         try:
-            code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
-                               timeout=args.timeout, logs=logs, label=f"replay-{index:06d}")
+            code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed,
+                               label=f"replay-{index:06d}", **controls)
         except subprocess.TimeoutExpired:
             code = None
         except (OSError, OverflowError):
