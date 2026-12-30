@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 
+import resource_monitor
 from failure_stages import RUNTIME, checked_attempt
 from project_cases import unique_fields
 from testkit import deadline, publish_text, valid_case_id
@@ -28,6 +29,10 @@ def count(value, low=1, high=MAX_RUNS):
 
 def validate_plan(plan):
     fields = {*LABELS, "mode", "target", "warmup", "runs", "units", "timeout_seconds"}
+    if isinstance(plan, dict) and "resource_mode" in plan:
+        fields.add("resource_mode")
+        if plan["resource_mode"] not in ("linux-wait4", "unavailable") or plan.get("mode") == "bazel":
+            raise ValueError("invalid resource scope")
     if not isinstance(plan, dict) or set(plan) != fields:
         raise ValueError("invalid plan")
     count(plan["warmup"], 0)
@@ -68,12 +73,16 @@ def statistics_for(samples, units):
     return metrics
 
 
-def validate_row(row, mode):
+def validate_row(row, mode, resource_mode=None):
     fields = {"status", "exit_code", "elapsed_ns"}
     if mode == "inventory":
         fields.add("work_ns")
+    if resource_mode == "linux-wait4":
+        fields.add("usage")
     if not isinstance(row, dict) or set(row) != fields:
         raise ValueError("invalid observation fields")
+    if resource_mode == "linux-wait4":
+        resource_monitor.validate_usage(row["usage"])
     count(row["elapsed_ns"], 1, 2**63 - 1)
     status, code = row["status"], row["exit_code"]
     if mode == "inventory":
@@ -96,7 +105,7 @@ def assemble(plan, warmups, samples):
         if not isinstance(rows, list) or len(rows) != plan[name]:
             raise ValueError("incomplete sample")
         for row in rows:
-            validate_row(row, plan["mode"])
+            validate_row(row, plan["mode"], plan.get("resource_mode"))
     healthy = all(row["status"] == "pass" for row in warmups + samples)
     clock = "work_ns" if plan["mode"] == "inventory" else "elapsed_ns"
     summary = statistics_for([s[clock] for s in samples], plan["units"]) if healthy else None
@@ -135,6 +144,10 @@ def read_benchmark(path):
 
 def run_once(plan, command, workspace):
     """Suppress child output. Store no command, working directory or environment."""
+    if plan.get("resource_mode") == "linux-wait4":
+        elapsed, code, _, usage = resource_monitor.observe(command, plan["timeout_seconds"])
+        status = "process_timeout" if code is None else "fail" if code else "pass"
+        return dict(elapsed_ns=elapsed, exit_code=code, status=status, usage=usage)
     with tempfile.TemporaryDirectory() as folder:
         record = Path(folder) / "result"
         limit = plan["timeout_seconds"]
@@ -183,6 +196,7 @@ def main(argv=None):
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--runs", type=int, default=10)
     parser.add_argument("--timeout", type=deadline, default=300)
+    parser.add_argument("--resources", action="store_true", help="track Linux child usage for commands")
     parser.add_argument("--units", type=int, default=1, help="verified work units per command")
     parser.add_argument("--rattle-dir", type=Path)
     parser.add_argument("--rattle-target")
@@ -201,6 +215,10 @@ def main(argv=None):
     plan = dict(mode="bazel" if workspace else "command", target=target, units=args.units,
                 warmup=args.warmup, runs=args.runs, timeout_seconds=args.timeout,
                 **{key: getattr(args, key) for key in LABELS})
+    if args.resources:
+        if target:
+            parser.error("resource accounting requires a direct command or inventory driver")
+        plan["resource_mode"] = resource_monitor.method()
     try:
         report = collect(plan, lambda: run_once(plan, command, workspace))
         publish_text(path, json.dumps(report, indent=2, allow_nan=False) + "\n")
@@ -210,6 +228,8 @@ def main(argv=None):
         print("Unsuccessful invocation. Performance statistics withheld.")
         return 1
     print(f"{args.warmup} warmups excluded, {args.runs} measured invocations")
+    if args.resources:
+        print(resource_monitor.describe(report))
     for name, value in report["statistics"].items():
         print(name, "insufficient samples" if value is None else f"{value:.6g}")
     return 0
