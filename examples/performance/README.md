@@ -37,3 +37,30 @@ Matching plans and explicit `--case-id`, `--host-id` and `--toolchain-id` are re
 The default metric is median time. P90, P95, P99 and throughput are selectable. The change is signed relative to baseline. Longer time or lower throughput beyond the threshold is a regression. Equality is within budget. Both samples need at least ten observations and a coefficient of variation at most 0.20 by default. Adjust `--min-samples` and `--max-cv` before the experiment. The percentile minimum still applies.
 
 Advisory mode returns 0 after a valid comparison. With `--gate`, a regression returns 1 and inconclusive evidence returns 2. Invalid inputs, unhealthy samples and incompatible plans always return 2. These are policy checks, not significance tests. Rerun noisy samples under controlled conditions before making an attribution.
+
+## Scale the inventory example
+
+Use the [prepared disposable module](../inventory/SETUP.md) on Linux or WSL. From the Testkit root stage [inventory](../inventory/src/lib.rt) if needed. Use fresh directories. Check an existing copy before reusing it. The following builds an application with the existing compiler.
+
+```bash
+mkdir "$RATTLE_DIR/examples/inventory" && cp -R examples/inventory/. "$RATTLE_DIR/examples/inventory/"
+mkdir "$RATTLE_DIR/examples/stockload" && cp -R examples/performance/stockload/. "$RATTLE_DIR/examples/stockload/"
+(cd "$RATTLE_DIR" && bazel build //examples/stockload)
+driver="$RATTLE_DIR/bazel-bin/examples/stockload/stockload"
+python3 inventory_load.py --driver "$driver" --profile volume --host-id lab-a \
+  --toolchain-id rattle-3237c14 --output "$LAB/volume"
+```
+
+| Profile | Sequence of orders per invocation | Question |
+| --- | --- | --- |
+| load | 1,000 | How variable is a representative batch? |
+| stress | 1,000 → 10,000 → 100,000 | Does cost per order rise as work increases? |
+| spike | 100 → 100,000 → 100 | Does the small batch recover after a burst? |
+| endurance | Ten stages of 10,000 | Does repeated batch time drift? |
+| volume | 10 → 100 → 1,000 → 10,000 → 100,000 | Where does fixed overhead dominate? |
+
+Each stage defaults to two warmups and twenty measured fresh processes. The entire profile is limited to 2,000 invocations. Stage IDs include their position. Compare equivalent stages across runs. Preserve the original order for a scaling plot.
+
+The [Rattle driver](stockload/src/main.rt) varies stock between 6 and 20, cycles quantities from 0 to 15, and checks acceptance, conservation of stock and discount on every order. `work_ns` measures the loop including these checks using a monotonic clock inside the program. This is the basis of the reported batch times and orders per second. `elapsed_ns` separately records the whole process. Very small batches can be dominated by timer overhead.
+
+Use only the trusted driver. Its single output line contains the requested count and positive elapsed nanoseconds. Failed stages have no performance summary and stop the profile. A missing or invalid response exits 2. Only consider a profile complete when every stage succeeds. These are sequential workloads on a pure library. They cannot establish concurrent capacity, service latency or a long-running process's memory behavior.

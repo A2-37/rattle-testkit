@@ -1,0 +1,27 @@
+// Check each reservation against an independent model inside the timed loop.
+use std::time::Instant;
+
+#[unconfined]
+fn main() {
+    let count: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
+    assert!(count > 0 && count <= 100000);
+    let start = Instant::now();
+    for i in 0..count {
+        let stock = if i % 3 == 0 { 6u8 } else { 20u8 };
+        let quantity = (i % 16) as u8;
+        let rejected = quantity == 0 || quantity > 12 || quantity > stock;
+        let after = inventory::remaining(stock, quantity);
+        let rate = inventory::discount(stock, quantity);
+        assert_eq!(inventory::accepts(stock, quantity), !rejected);
+        if rejected {
+            assert_eq!(after, stock);
+            assert_eq!(rate, 0);
+        } else {
+            assert_eq!((after as u16) + (quantity as u16), stock as u16);
+            let expected = if quantity < 5 { 0 } else if quantity < 10 { 5 } else { 10 };
+            assert_eq!(rate, expected);
+        }
+    }
+    let elapsed = start.elapsed().as_nanos();
+    println!("{count} {elapsed}");
+}
