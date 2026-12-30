@@ -35,7 +35,8 @@ def deadline(value):
     return seconds
 
 
-def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout=None):
+def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout=None,
+                logs=None, label=None):
     options = {} if timeout is None else {"timeout": timeout}
     if seed is not None:
         if bazel:
@@ -43,12 +44,17 @@ def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout
                        "--flaky_test_attempts=1", command[-1]]
         else:
             options["env"] = dict(os.environ, TESTKIT_SEED=str(seed))
-    if not isolated:
+    def invoke():
+        if logs is not None:
+            return logs.run(command, label, cwd=workspace, **options)
         return subprocess.run(command, cwd=workspace, **options).returncode
+
+    if not isolated:
+        return invoke()
     with tempfile.TemporaryDirectory(prefix="testkit-") as folder:
         env = dict(options.get("env", os.environ), TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
         options["env"] = env
-        return subprocess.run(command, cwd=workspace, **options).returncode
+        return invoke()
 
 
 def seed_scope(data):
@@ -106,6 +112,9 @@ def main():
     parser.add_argument("--seed", type=int, help="initial public unsigned 32-bit TESTKIT_SEED")
     parser.add_argument("--fixed-seed", action="store_true", help="repeat the same seed each time")
     parser.add_argument("--replay-failure", action="store_true", help="retry the first failed seed once")
+    parser.add_argument("--failure-logs", type=Path, help="new private folder for failed output")
+    parser.add_argument("--log-bytes", type=int, help="maximum prefix per failure (default 65536)")
+    parser.add_argument("--log-total-bytes", type=int, help="total capture budget (default 8388608)")
     parser.add_argument("--timeout", type=deadline, metavar="SECONDS", help="deadline per child process")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--fail-fast", action="store_true",
@@ -163,6 +172,28 @@ def main():
                              or not args.json_report.parent.is_dir()):
         parser.error("--json-report needs a new file in an existing directory")
 
+    logs = None
+    if args.failure_logs is None:
+        if args.log_bytes is not None or args.log_total_bytes is not None:
+            parser.error("log limits require --failure-logs")
+    else:
+        folder = args.failure_logs
+        if (args.demo or folder.exists() or folder.is_symlink() or not folder.parent.is_dir()
+                or (args.json_report and folder.resolve() == args.json_report.resolve())):
+            parser.error("use a real command and a separate new private log folder")
+        limit = args.log_bytes if args.log_bytes is not None else 65536
+        total = args.log_total_bytes if args.log_total_bytes is not None else 8388608
+        if not 1 <= limit <= 1048576 or not 1 <= total <= 67108864:
+            parser.error("use positive byte limits up to 1 MiB per file and 64 MiB total")
+        if args.dry_run:
+            print(f"Private failure logs | bytes per file {limit} | total {total}")
+        else:
+            from failure_logs import FailureLogs
+            try:
+                logs = FailureLogs(folder, limit, total)
+            except OSError:
+                parser.error("cannot create a new private log folder")
+
     if args.dry_run:
         if target is not None:
             if not re.fullmatch(r"//[a-zA-Z0-9_./-]*:[a-zA-Z0-9_.+-]+", target):
@@ -194,16 +225,22 @@ def main():
             start = time.monotonic()
             try:
                 status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
-                                     timeout=args.timeout)
+                                     timeout=args.timeout, logs=logs, label=f"attempt-{completed:06d}")
             except subprocess.TimeoutExpired:
                 status = None
             except FileNotFoundError as exc:
+                if logs is not None:
+                    print("Check the executable and private log folder.", file=sys.stderr)
+                    return 2
                 if target is not None:
                     print("Cannot start Bazel. Check the workspace and install Bazelisk as bazel on PATH.", file=sys.stderr)
                 else:
                     print(f"Cannot start command: {exc}", file=sys.stderr)
                 return 2
             except (OSError, OverflowError) as exc:
+                if logs is not None:
+                    print("Cannot run command or write private failure evidence.", file=sys.stderr)
+                    return 2
                 print(f"Cannot start command: {exc}", file=sys.stderr)
                 return 2
             elapsed = time.monotonic() - start
@@ -234,7 +271,7 @@ def main():
         print(f"Replaying run {index} with seed {seed}", flush=True)
         try:
             code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
-                                   timeout=args.timeout)
+                               timeout=args.timeout, logs=logs, label=f"replay-{index:06d}")
         except subprocess.TimeoutExpired:
             code = None
         except (OSError, OverflowError):
@@ -246,6 +283,8 @@ def main():
         print(("Replay process timeout" if code is None else f"Replay exit {code}") +
               " (excluded from the sample)")
 
+    if logs is not None:
+        print(logs.summary())
     label = "ALL PASS" if passed == completed else "ALL FAIL" if not passed else "MIXED"
     print(f"{label}: {passed}/{completed} passed")
     if args.json_report:
