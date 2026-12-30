@@ -26,6 +26,8 @@ python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/complete.
 
 Run from the Testkit root after [preparing the examples](examples/projects/README.md#prepare-a-disposable-workspace). The dashboard is at `$LAB/results/dashboard.html`. For an existing command report, [export one JUnit case per attempt](RATTLE_CI.md#export-a-saved-command-report-to-junit).
 
+**Measuring performance?** [Benchmark a command or verified Rattle target](examples/performance/README.md) with separate warmups and measured samples.
+
 ## Choose a starting point
 
 | What do you want to do? | Start here | What you need |
