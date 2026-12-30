@@ -7,7 +7,7 @@ from string import Template
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-KIT = "https://github.com/karthik1219/rattle-testkit/blob/0c3c6965b3a01381a2bda43a6ac4760ab5715fd2/"
+KIT = "https://github.com/karthik1219/rattle-testkit/blob/0b03a4a11d6b870442bcb3bba220a65d4f27d236/"
 PAGES = {
     "README": "Start here",
     "COOKBOOK": "Testing cookbook",
