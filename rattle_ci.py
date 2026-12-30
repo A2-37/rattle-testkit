@@ -11,7 +11,7 @@ import tempfile
 import stack_cases
 import suite_plan
 from suite_report import publish_overview
-from testkit import MAX_SEED, publish_text, seed_scope
+from testkit import MAX_SEED, deadline, publish_text, seed_scope
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
 from failure_stages import IncompleteSample, RUNTIME, checked_attempt, describe
@@ -26,7 +26,7 @@ TARGETS = {
 ATTEMPTS = 3
 
 
-def measure(workspace, target, testkit, label, project=None, diagnostics=None, *, plan=None, replay=False):
+def measure(workspace, target, testkit, label, project=None, diagnostics=None, *, plan=None, replay=False, timeout=None):
     """Keep incomplete results and Bazel's event stream out of history."""
     names = project["case_names"] if project else []
     flags = ["--diagnose"] if diagnostics is not None else []
@@ -36,6 +36,8 @@ def measure(workspace, target, testkit, label, project=None, diagnostics=None, *
         if plan[0] == "fixed":
             seed_args.append("--fixed-seed")
         flags.append("--forward-seed")
+    if timeout is not None:
+        flags.extend(["--timeout", str(timeout)])
     print(f"Running {label} for {target}", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         record = Path(tmp) / "outcomes"
@@ -92,12 +94,15 @@ def measure(workspace, target, testkit, label, project=None, diagnostics=None, *
             for run, row in zip(runs, rows):
                 run["case_results" if project else "stack_cases"] = json.loads(row, object_pairs_hook=unique_fields)
         data["target"] = target
-        return clean(data, target, project, plan)
+        if timeout is not None:
+            data["timeout_seconds"] = timeout
+        return clean(data, target, project, plan, timeout)
 
 
-def clean(data, target, project=None, plan=None):
+def clean(data, target, project=None, plan=None, timeout=None):
     """Project validated reports onto the fixed set of public artifact fields."""
-    if data.get("target") != target or "requested_runs" in data or seed_scope(data) != plan or (plan and "outcome" not in data["runs"][0]):
+    if (data.get("target") != target or "requested_runs" in data or seed_scope(data) != plan
+            or data.get("timeout_seconds") != timeout or (plan and "outcome" not in data["runs"][0])):
         raise ValueError("incompatible baseline")
     if project:
         if (data.get("case_id") != project["case_id"]
@@ -109,6 +114,8 @@ def clean(data, target, project=None, plan=None):
     result = {key: data[key] for key in ("result", "passed", "failed", "demo", "target")}
     if project:
         result.update(project)
+    if timeout is not None:
+        result["timeout_seconds"] = timeout
     if plan:
         result["seed_mode"] = plan[0]
         if "replay" in data:
@@ -231,7 +238,7 @@ def run_suite(args, workspace):
         suite_plan.check_scope(args.baseline, projects)
         for project in projects:
             candidate = suite_plan.folder(args.baseline, project) / "candidate.json"
-            baselines[project["case_id"]] = clean(read_report(candidate), project["target"], project, args.plan)
+            baselines[project["case_id"]] = clean(read_report(candidate), project["target"], project, args.plan, args.timeout)
     if args.dry_run:
         print(f"Workspace {workspace} | Runs {ATTEMPTS} per target | Test cache disabled")
         print(f"Sequential targets {len(projects)} | Fail fast {args.fail_fast}")
@@ -306,9 +313,15 @@ def main():
     parser.add_argument("--seed", type=int, help="first public TESTKIT_SEED per target")
     parser.add_argument("--fixed-seed", action="store_true")
     parser.add_argument("--replay-failure", action="store_true")
+    parser.add_argument("--timeout", type=deadline, metavar="SECONDS", help="Bazel client deadline")
     args = parser.parse_args()
     args.options = {}
     args.plan = None
+    if args.timeout is not None:
+        args.options["timeout"] = args.timeout
+        args.diagnose = True
+        if args.dry_run:
+            print(f"Bazel process deadline {args.timeout} seconds")
     if args.seed is None and (args.fixed_seed or args.replay_failure):
         parser.error("fixed seeds and replay require --seed")
     if args.seed is not None:
@@ -346,7 +359,7 @@ def main():
         previous = None
         source = "saved report"
         if args.baseline:
-            previous = clean(read_report(args.baseline), target, project, args.plan)
+            previous = clean(read_report(args.baseline), target, project, args.plan, args.timeout)
         if args.dry_run:
             if args.base_testkit and not args.base_testkit.is_file():
                 parser.error("expected a base Testkit script")

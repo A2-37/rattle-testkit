@@ -13,7 +13,7 @@ from testkit import publish_text
 def summarize(values):
     counts = Counter(values)
     passed = counts["pass"]
-    unsuccessful = counts["fail"] + counts["timeout"] + counts["nonzero"]
+    unsuccessful = counts["fail"] + counts["timeout"] + counts["nonzero"] + counts["process_timeout"]
     if passed + unsuccessful < 2:
         signal = "insufficient"
     elif passed and unsuccessful:
@@ -31,16 +31,18 @@ def summarize(values):
             switches += 1
             recoveries += int(current)
         previous = current
+    keys = ["pass", "fail", "timeout", "nonzero", "ignored", "missing"]
+    if counts["process_timeout"]:
+        keys.append("process_timeout")
     return {"signal": signal, "observed": passed + unsuccessful, "switches": switches,
-            "recoveries": recoveries, "counts": {k: counts[k] for k in
-            ("pass", "fail", "timeout", "nonzero", "ignored", "missing")}}
+            "recoveries": recoveries, "counts": {k: counts[k] for k in keys}}
 
 
 def analyze(paths):
     reports = [read_report(p) for p in paths]
     first = reports[0]
     scope = {(r.get("target"), r.get("case_id"), frozenset(r.get("case_names", [])),
-              "seed_mode" in r) for r in reports}
+              "seed_mode" in r, r.get("timeout_seconds")) for r in reports}
     if len(scope) != 1 or (len(paths) > 1 and not (first.get("target") or first.get("case_id"))):
         raise ValueError("incompatible test identity")
     names = first.get("case_names", [])
@@ -53,7 +55,8 @@ def analyze(paths):
             groups[run.get("seed")].append(run)
     result = []
     for seed, runs in groups.items():
-        outcomes = [r.get("outcome", "nonzero" if r["exit_code"] else "pass") for r in runs]
+        outcomes = ["process_timeout" if r.get("process_timeout") else
+                    r.get("outcome", "nonzero" if r["exit_code"] else "pass") for r in runs]
         cases = {name: summarize([(r.get(field) or {}).get(name, "missing") for r in runs])
                  for name in names}
         result.append({"seed": seed, "attempts": len(runs), "overall": summarize(outcomes),

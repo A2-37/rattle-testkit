@@ -16,6 +16,9 @@ inputs:
   diagnose:
     description: Set to true for sanitized Bazel failure stages and raw exit codes
     default: 'false'
+  timeout:
+    description: Optional Bazel client deadline per invocation in seconds
+    default: ''
   seed:
     description: Optional public starting seed for each target
     default: ''
@@ -39,6 +42,7 @@ runs:
         SUITE: ${{ inputs.suite }}
         REPORT_DIR: ${{ inputs.output }}
         DIAGNOSE: ${{ inputs.diagnose }}
+        TIME_LIMIT: ${{ inputs.timeout }}
         FIRST_SEED: ${{ inputs.seed }}
         FIXED: ${{ inputs.fixed-seed }}
         REPLAY: ${{ inputs.replay-failure }}
@@ -55,6 +59,7 @@ runs:
         if [[ "$DIAGNOSE" == true ]]; then
           args+=(--diagnose)
         fi
+        if [[ -n "$TIME_LIMIT" ]]; then args+=("--timeout=$TIME_LIMIT"); fi
         if [[ -n "$FIRST_SEED" ]]; then args+=("--seed=$FIRST_SEED"); fi
         if [[ "$FIXED" == true ]]; then args+=(--fixed-seed); fi
         if [[ "$REPLAY" == true ]]; then args+=(--replay-failure); fi

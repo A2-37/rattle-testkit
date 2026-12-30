@@ -1,6 +1,7 @@
 """Repeat a trusted test command and report inconsistent exit statuses."""
 import argparse
 import json
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -27,8 +28,15 @@ def publish_text(path, content):
 MAX_SEED = 2**32 - 1
 
 
-def run_command(command, workspace, isolated, seed=None, *, bazel=False):
-    options = {}
+def deadline(value):
+    seconds = float(value)
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("expected positive finite seconds")
+    return seconds
+
+
+def run_command(command, workspace, isolated, seed=None, *, bazel=False, timeout=None):
+    options = {} if timeout is None else {"timeout": timeout}
     if seed is not None:
         if bazel:
             command = [*command[:-1], f"--test_env=TESTKIT_SEED={seed}",
@@ -39,7 +47,8 @@ def run_command(command, workspace, isolated, seed=None, *, bazel=False):
         return subprocess.run(command, cwd=workspace, **options).returncode
     with tempfile.TemporaryDirectory(prefix="testkit-") as folder:
         env = dict(options.get("env", os.environ), TESTKIT_ATTEMPT_DIR=str(Path(folder).resolve()))
-        return subprocess.run(command, cwd=workspace, env=env).returncode
+        options["env"] = env
+        return subprocess.run(command, cwd=workspace, **options).returncode
 
 
 def seed_scope(data):
@@ -64,12 +73,17 @@ def seed_scope(data):
             raise ValueError("invalid seed sequence")
     if "replay" in data:
         replay = data["replay"]
-        failed = next((r for r in runs if r["exit_code"]), None)
+        failed = next((r for r in runs if r["exit_code"] != 0), None)
         fields = {"run", "seed", "exit_code"}
         allowed = fields.copy()
         if "outcome" in runs[0]:
             allowed.add("outcome")
             allowed.update(k for k in ("case_results", "stack_cases") if k in runs[0])
+        if isinstance(replay, dict) and replay.get("process_timeout") is True:
+            if "timeout_seconds" not in data or "outcome" in allowed or replay.get("exit_code") is not None:
+                raise ValueError("invalid replay deadline")
+            allowed.add("process_timeout")
+            fields.remove("exit_code")
         if (not failed or not isinstance(replay, dict) or set(replay) != allowed
                 or any(type(replay[k]) is not int for k in fields)
                 or replay["run"] != failed["run"] or replay["seed"] != failed["seed"]):
@@ -92,6 +106,7 @@ def main():
     parser.add_argument("--seed", type=int, help="initial public unsigned 32-bit TESTKIT_SEED")
     parser.add_argument("--fixed-seed", action="store_true", help="repeat the same seed each time")
     parser.add_argument("--replay-failure", action="store_true", help="retry the first failed seed once")
+    parser.add_argument("--timeout", type=deadline, metavar="SECONDS", help="deadline per child process")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--fail-fast", action="store_true",
                         help="stop after the first nonzero exit from a real command")
@@ -105,6 +120,8 @@ def main():
                         help="include elapsed seconds for each real run in --json-report")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.demo and args.timeout is not None:
+        parser.error("--timeout requires a real command")
     if args.demo and (args.fail_fast or args.include_timings):
         parser.error("--fail-fast and --include-timings require a real command")
     if args.include_timings and not args.json_report:
@@ -153,6 +170,8 @@ def main():
             print(f"Workspace {args.rattle_dir.resolve()} | Target {target} | Test cache disabled")
         else:
             print("Demo" if args.demo else "Custom command (arguments hidden)")
+        if args.timeout is not None:
+            print(f"Process deadline {args.timeout} seconds")
         if args.seed is not None:
             print(f"Seeds {args.seed} to {last} | Replay first failure {args.replay_failure}")
         print(f"Runs {args.runs} | Fail fast {args.fail_fast} | Attempt directory {args.attempt_dir}")
@@ -174,28 +193,35 @@ def main():
             print(f"Starting run {completed}/{args.runs}{context}", flush=True)
             start = time.monotonic()
             try:
-                status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None)
+                status = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
+                                     timeout=args.timeout)
+            except subprocess.TimeoutExpired:
+                status = None
             except FileNotFoundError as exc:
                 if target is not None:
                     print("Cannot start Bazel. Check the workspace and install Bazelisk as bazel on PATH.", file=sys.stderr)
                 else:
                     print(f"Cannot start command: {exc}", file=sys.stderr)
                 return 2
-            except OSError as exc:
+            except (OSError, OverflowError) as exc:
                 print(f"Cannot start command: {exc}", file=sys.stderr)
                 return 2
             elapsed = time.monotonic() - start
         passed += status == 0
-        if status and first_failure is None:
+        if status != 0 and first_failure is None:
             first_failure = completed, seed
         if args.json_report:
             entry = {"run": completed, "exit_code": status}
+            if status is None:
+                entry["process_timeout"] = True
             if seed is not None:
                 entry["seed"] = seed
             if args.include_timings:
                 entry["seconds"] = elapsed
             statuses.append(entry)
         result = f"Run {completed}: {'PASS' if status == 0 else 'FAIL'} (exit {status})"
+        if status is None:
+            result = f"Run {completed}: PROCESS TIMEOUT (no exit code)"
         if elapsed is not None:
             result = f"{result} in {elapsed:.2f}s"
         print(result, flush=True)
@@ -207,18 +233,26 @@ def main():
         index, seed = first_failure
         print(f"Replaying run {index} with seed {seed}", flush=True)
         try:
-            code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None)
-        except OSError:
+            code = run_command(cmd, args.rattle_dir, args.attempt_dir, seed, bazel=target is not None,
+                                   timeout=args.timeout)
+        except subprocess.TimeoutExpired:
+            code = None
+        except (OSError, OverflowError):
             print("Cannot launch replay.", file=sys.stderr)
             return 2
         replay = {"run": index, "seed": seed, "exit_code": code}
-        print(f"Replay exit {code} (excluded from the sample)")
+        if code is None:
+            replay["process_timeout"] = True
+        print(("Replay process timeout" if code is None else f"Replay exit {code}") +
+              " (excluded from the sample)")
 
     label = "ALL PASS" if passed == completed else "ALL FAIL" if not passed else "MIXED"
     print(f"{label}: {passed}/{completed} passed")
     if args.json_report:
         report = {"demo": args.demo, "result": label, "passed": passed,
                   "failed": completed - passed, "runs": statuses}
+        if args.timeout is not None:
+            report["timeout_seconds"] = args.timeout
         if args.seed is not None:
             report["seed_mode"] = "fixed" if args.fixed_seed else "sequence"
         if replay:

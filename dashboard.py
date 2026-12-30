@@ -53,11 +53,13 @@ def attempt(run, maximum):
     status = {"pass": "Pass", "fail": "Fail", "timeout": "Timeout"}.get(
         run.get("outcome"), "Fail" if code else "Pass")
     seed = f'<small>Seed {run["seed"]}</small>' if "seed" in run else ""
+    if run.get("process_timeout"):
+        status, code = "Process timeout", "—"
     bar = ""
     if elapsed is not None:
         width = elapsed / maximum if maximum else 0
         bar = f'<span class="track"><i style="width:{width:.5%}"></i></span>'
-    return (f'<tr class="{status.lower()}"><th scope="row">{number}{seed}</th>'
+    return (f'<tr class="{status.lower().split()[-1]}"><th scope="row">{number}{seed}</th>'
             f'<td><b>{status}</b></td><td>{code}</td><td>{seconds(elapsed)}</td>'
             f'<td aria-hidden="true">{bar}</td></tr>')
 
@@ -67,7 +69,7 @@ def pattern(runs):
     first = recovery = None
     longest = streak = 0
     for run in runs:
-        if run["exit_code"]:
+        if run["exit_code"] != 0:
             if first is None:
                 first = run
             streak += 1
@@ -81,6 +83,8 @@ def pattern(runs):
     following = (f"Next pass on #{recovery}." if recovery is not None
                  else "No later pass recorded.")
     event = "timeout" if first.get("outcome") == "timeout" else "failure"
+    if first.get("process_timeout"):
+        event = "process timeout"
     return (f'<p class="pattern">First {event} on #{first["run"]}. {following} '
             f'Longest failure streak: {longest}.</p>')
 
@@ -111,13 +115,21 @@ def panel(report, index):
                      f'<span>Timeouts: {counts["timeout"]}</span></div>')
     elif "target" in report:
         breakdown = '<small>Bazel outcomes unavailable. Results reflect exit codes only.</small>'
+    deadlines = sum(bool(r.get("process_timeout")) for r in runs)
+    if deadlines:
+        breakdown = f'<div class="breakdown">Process timeouts: {deadlines}</div>'
+        status = "All processes timed out" if deadlines == total else status
+        nonzero = "unsuccessful"
     note = ""
     if requested > total:
         note = f'<p class="warning">Stopped early after {total} of {requested} requested attempts.</p>'
+    if "timeout_seconds" in report:
+        note += f'<p>Process deadline {report["timeout_seconds"]} seconds per invocation.</p>'
     if seed_scope(report) and "replay" in report:
         replay = report["replay"]
+        result = "process timeout" if replay.get("process_timeout") else f'exit {replay["exit_code"]}'
         note += (f'<p>Replay of #{replay["run"]} with seed {replay["seed"]} returned '
-                 f'exit {replay["exit_code"]}. Excluded from the sample.</p>')
+                 f'{result}. Excluded from the sample.</p>')
         if "outcome" in replay:
             detail = replay.get("case_results", replay.get("stack_cases"))
             cases = (" · ".join(f"{k} {v}" for k, v in detail.items()) if detail
@@ -132,7 +144,7 @@ def panel(report, index):
     rows = "".join(attempt(run, maximum) for run in runs)
     toggle = ""
     if passed and failed:
-        label = "Failures and timeouts" if counts and counts["timeout"] else "Failures only"
+        label = "Failures and timeouts" if deadlines or (counts and counts["timeout"]) else "Failures only"
         toggle = (f'<input id="failed-{index}" type="checkbox">'
                   f'<label for="failed-{index}">{label}</label>')
     return f"""

@@ -462,3 +462,18 @@ trap - EXIT
 The pinned Testkit checkout reproduces the original eight-test baseline. To run the expanded suite instead, omit the Testkit checkout line and keep the Rattle revision pinned. Confirm every test including `test_live_rattle_stack` ends in `ok` with no skips.
 The final stack log is under
 `$RATTLE_DIR/bazel-testlogs/tests/runner/stack/stack_test/test.log`.
+
+## Bound a hung command
+
+Pass `--timeout SECONDS` before `--` or `--rattle-target`. Use positive finite seconds. The default remains unlimited for the general runner. This deliberate Python example exits 1 and writes a new report.
+
+```bash
+python3 testkit.py --timeout 1 --seed 1 --runs 3 --json-report deadlines.json -- \
+  python3 -c 'import os,time;time.sleep(5 if os.environ["TESTKIT_SEED"]=="2" else 0)'
+python3 dashboard.py deadlines.json -o deadlines.html
+python3 junit.py deadlines.json -o deadlines.xml
+```
+
+Each attempt and replay gets a separate deadline. When the wait expires, Python kills and waits for the direct child. Launch and cleanup can take extra time. Descendants and shared services may continue. The runner never calls `bazel shutdown`. Use a trusted command that manages its workers. If lingering work could interfere with the next attempt, use `--fail-fast` and inspect local state before continuing.
+
+The report records `timeout_seconds`. An expired attempt has `process_timeout: true` and a null `exit_code`. It counts as unsuccessful, is shown separately in HTML and becomes a JUnit error. A command returning 3 or 124 still has an ordinary exit. Compare only matching deadlines. See [verified CI deadlines](RATTLE_CI.md#bazel-client-deadlines) for the adapter policy.

@@ -251,3 +251,9 @@ python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/seeded/suite.jso
 For the composite action add `seed: '11'` and `replay-failure: 'true'` under `with`. Each target starts at 11. Use `--fixed-seed` or `fixed-seed: 'true'` to repeat one input. Tests must actually consume `TESTKIT_SEED`. An ambient variable alone does not enable forwarding.
 
 Use the [ticket defect](examples/seeded/README.md) to see seed 12 fail. Check the verified outcome and the order case in `candidate.json` and the target dashboard. The first unsuccessful test per complete sample gets one replay. An unverified attempt makes the sample incomplete. Replays stay outside the rate, case history totals, JUnit and original gate. Missing case details remain unavailable. Use the same starting seed, plan, target and case identity for saved baselines. Unseeded historical reports still work with unseeded runs.
+
+## Bazel client deadlines
+
+Use `--timeout 600` with `rattle_ci.py` or `timeout: '600'` with the action to bound each Bazel client wait in seconds. The adapter keeps its existing 3600-second default. Explicit deadlines enable diagnostics and must match saved baselines. The timer includes Bazel setup and build work. It cannot limit the lifetime of a shared server.
+
+A client deadline produces `process_timeout` with no observed Bazel exit, an incomplete sample and exit 2. No partial candidate is published. Suite JUnit records an incomplete target as an error. A verified Bazel test timeout instead needs a matching event and exit 3. A runner case can also time out within a failed target. For ordinary commands, [the general runner](README.md#bound-a-hung-command) counts expired attempts separately.

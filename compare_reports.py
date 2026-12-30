@@ -74,11 +74,19 @@ def read_report(path, *, allow_demo=False):
     requested = data.get("requested_runs", len(runs))
     if type(requested) is not int or requested < max(2, len(runs)):
         raise ValueError("invalid requested run count")
+    limit = data.get("timeout_seconds")
+    if "timeout_seconds" in data and (data["demo"] or type(limit) not in (float, int)
+                                    or not math.isfinite(limit) or limit <= 0):
+        raise ValueError("invalid process deadline")
     failed = 0
     for index, run in enumerate(runs, 1):
         if not isinstance(run, dict) or type(run.get("run")) is not int or run["run"] != index:
             raise ValueError("invalid run sequence")
-        if type(run.get("exit_code")) is not int:
+        if "process_timeout" in run:
+            if (run["process_timeout"] is not True or limit is None or "target" in data
+                    or "outcome" in run or "exit_code" not in run or run["exit_code"] is not None):
+                raise ValueError("invalid process timeout")
+        elif type(run.get("exit_code")) is not int:
             raise ValueError("invalid exit code")
         if "stack_cases" in run:
             if data.get("target") != stack_cases.TARGET:
@@ -106,7 +114,8 @@ def read_report(path, *, allow_demo=False):
 
 def matching_cases(reports):
     # Older reports lack IDs. Never silently mix them with labeled data.
-    return len({(r.get("case_id"), r.get("target"), frozenset(r.get("case_names", [])), seed_scope(r))
+    return len({(r.get("case_id"), r.get("target"), r.get("timeout_seconds"),
+                 frozenset(r.get("case_names", [])), seed_scope(r))
                 for r in reports}) == 1
 
 
@@ -127,7 +136,7 @@ def main():
         except (OSError, ValueError, RecursionError, OverflowError):
             parser.error(f"{name} must be a readable, consistent, non-demo Testkit report")
     if not matching_cases(reports):
-        parser.error("case IDs and targets must each match across all reports or be omitted from all. Seed plans must match")
+        parser.error("case IDs and targets must each match across all reports or be omitted from all. Seed plans and process deadlines must match")
     rates = []
     for name, data in zip(("Baseline", "Candidate"), reports):
         failed, total = data["failed"], len(data["runs"])
@@ -140,6 +149,8 @@ def main():
             print(f'  Test failures: {counts["fail"]}, timeouts: {counts["timeout"]}')
         elif "target" in data:
             print("  Bazel outcomes unavailable (exit codes only)")
+        if "timeout_seconds" in data:
+            print("  Process timeouts:", sum(bool(r.get("process_timeout")) for r in data["runs"]))
         rates.append(Fraction(failed, total))
 
     baseline, candidate = rates

@@ -98,7 +98,7 @@ i { background:#239a80 }
 <h1>Test reliability</h1>
 $history
 $panels
-<p>Failure rates and streaks include every nonzero exit, including test timeouts.
+<p>Failure rates and streaks include every nonzero exit, including test timeouts, plus recorded process deadlines that expired.
 Only reports with Bazel outcomes distinguish test failures from timeouts.
 For exit codes alone, check the original output for setup, build or test errors.
 This view omits the original command and target label.</p>
