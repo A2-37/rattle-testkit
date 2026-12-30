@@ -101,7 +101,7 @@ def check(page):
             webdriver(base + "/window/rect", {"width": width, "height": 800})
             webdriver(base + "/url", {"url": guide.as_uri()})
             values = webdriver(base + "/execute/sync", {"args": [], "script": GUIDE_CHECK})
-            if values != [True, 9, True, True, True]:
+            if values != [True, 10, True, True, True]:
                 raise RuntimeError(f"Unexpected guide at {width}px: {values}")
             print(f"Guide exercise, navigation, filters and layout passed at {width}px")
     finally:

@@ -4,6 +4,10 @@ Choose a question, then check the expected observation before running the exampl
 
 | How do I… | Start here | What to look for | Evidence |
 | --- | --- | --- | --- |
+| Detect a performance regression | [Python timing and memory lab](PERFORMANCE.md) | Warm up, inject a delay, remove it and check variability | Python · offline |
+| Measure end-to-end test time | [Benchmark a verified Bazel target](PERFORMANCE.md) | Compare two batches on the same host | Live · Rattle |
+| Try microbenchmarking, load, stress, spike, endurance and volume tests | [Checked inventory batches](PERFORMANCE.md) | Measure a loop separately from process startup | Live · Rattle |
+| Separate compiler and proof performance | [Inspect application build actions](PERFORMANCE.md) | Check which actions ran before interpreting missing durations | Live · Rattle |
 | Investigate a stock reservation defect | [Inventory requirements and repair](../../examples/inventory/README.md) | Check the exact failed cases before accepting a repair | Live · Rattle |
 | Replay a verified CI failure | [Project and suite seeds](../../RATTLE_CI.md#repeat-a-failing-input-in-ci) | Check replay separately from the three original attempts | Live · Rattle |
 | Bound a hung command | [Client deadlines](../../README.md#bound-a-hung-command) | An expired child has no observed exit code | Python or live Rattle |
