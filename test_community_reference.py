@@ -61,6 +61,17 @@ class CommunityGuide(unittest.TestCase):
             self.assertIn("--only " + name, source)
             self.assertIn(guide.KIT + "examples/projects/" + package + "/src/lib.rt", self.html.links)
 
+    def test_performance_recipes_cover_all_profiles(self):
+        from inventory_load import PROFILES
+        source = (guide.HERE / "PERFORMANCE.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## ([0-9]+)\. ", source, re.M),
+                         [str(i) for i in range(1, 13)])
+        for profile in PROFILES:
+            self.assertIn("profile " + profile, source)
+        self.assertIn("#PERFORMANCE", self.html.links)
+        for script in ("action_times.py", "examples/performance/probe.py"):
+            self.assertIn(guide.KIT + script, self.html.links)
+
     def test_page_is_current(self):
         self.assertIn("Source digest " + guide.digest(), self.page,
                       "Run docs/community/build_guide.py after changing the guide")

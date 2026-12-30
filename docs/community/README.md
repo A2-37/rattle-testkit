@@ -12,6 +12,7 @@ This independent community guide pairs [Rattle Testkit](https://github.com/karth
 | Write a first Rattle test | [Is zero even?](../../examples/even/README.md) | Three cases and a first Bazel target |
 | Take a requirement from design to CI | [Inventory project](../../examples/inventory/README.md) | Trace eight requirements and investigate a deliberate defect |
 | Practice six test design techniques | [Six worked recipes](TECHNIQUES.md) | Predict results offline or check them with a prepared compiler |
+| Measure speed and memory | [Twelve performance recipes](PERFORMANCE.md) | Investigate a Python delay or run a checked Rattle workload |
 | Start as a QA engineer | [Testing cookbook](COOKBOOK.md) | Try an offline recording, then the admission boundary exercise |
 | Start as a developer | [Contracts and proofs](RESEARCH.md) | Read the worked example, then try the packing library |
 | Reproduce an input or investigate flaky behavior | [Seeds, replay and intermittent results](COOKBOOK.md) | Try Python first or analyze saved Rattle evidence |

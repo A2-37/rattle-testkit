@@ -77,7 +77,9 @@ Sources include the [front-end reference](https://github.com/anthropics/rattle/b
 
 ## Research record
 
-This guide follows [Rattle 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and [Testkit 0b03a4a](https://github.com/karthik1219/rattle-testkit/tree/0b03a4a11d6b870442bcb3bba220a65d4f27d236). Testkit includes [verified Bazel outcomes](https://github.com/karthik1219/rattle-testkit/pull/44) and [project case history](https://github.com/karthik1219/rattle-testkit/pull/45). Try the [testing cookbook](COOKBOOK.md) to connect these checks to the language.
+Use the [performance lab](PERFORMANCE.md) to separate theorem and verdict actions from application runtime.
+
+This guide follows [Rattle 3237c14](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and [Testkit 174d286](https://github.com/karthik1219/rattle-testkit/tree/174d286f7447d792d6da2ba3754f0caa5f1147c6). Testkit includes [verified Bazel outcomes](https://github.com/karthik1219/rattle-testkit/pull/44) and [project case history](https://github.com/karthik1219/rattle-testkit/pull/45). Try the [testing cookbook](COOKBOOK.md) to connect these checks to the language.
 
 The primary sources are the compiler, test fixtures, upstream documentation, [research bibliography](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/RELATED_WORK.md) and [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). A dedicated Rattle paper could not be verified for this snapshot.
 
