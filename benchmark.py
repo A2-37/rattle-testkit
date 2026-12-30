@@ -45,6 +45,9 @@ def validate_plan(plan):
                 or not re.fullmatch(r"//(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*:[A-Za-z0-9_-]+", target)
                 or target.endswith((":all", ":all-targets")) or plan["units"] != 1):
             raise ValueError("expected one public Bazel test label")
+    elif mode == "inventory":
+        if target is not None or plan["units"] > 100000:
+            raise ValueError("invalid inventory plan")
     elif mode != "command" or target is not None:
         raise ValueError("invalid measurement mode")
 
@@ -66,14 +69,22 @@ def statistics_for(samples, units):
 
 
 def validate_row(row, mode):
-    if not isinstance(row, dict) or set(row) != {"status", "exit_code", "elapsed_ns"}:
+    fields = {"status", "exit_code", "elapsed_ns"}
+    if mode == "inventory":
+        fields.add("work_ns")
+    if not isinstance(row, dict) or set(row) != fields:
         raise ValueError("invalid observation fields")
     count(row["elapsed_ns"], 1, 2**63 - 1)
     status, code = row["status"], row["exit_code"]
+    if mode == "inventory":
+        if status == "pass":
+            count(row["work_ns"], 1, row["elapsed_ns"])
+        elif row["work_ns"] is not None:
+            raise ValueError("unexpected driver time")
     valid = ((status == "process_timeout" and code is None)
              or (type(code) is int and (
                  (code == 0 and status == "pass")
-                 or (mode == "command" and code != 0 and status == "fail")
+                 or (mode in ("command", "inventory") and code != 0 and status == "fail")
                  or (mode == "bazel" and code == 3 and status in ("fail", "test_timeout")))))
     if not valid:
         raise ValueError("contradictory observation")
@@ -87,7 +98,8 @@ def assemble(plan, warmups, samples):
         for row in rows:
             validate_row(row, plan["mode"])
     healthy = all(row["status"] == "pass" for row in warmups + samples)
-    summary = statistics_for([s["elapsed_ns"] for s in samples], plan["units"]) if healthy else None
+    clock = "work_ns" if plan["mode"] == "inventory" else "elapsed_ns"
+    summary = statistics_for([s[clock] for s in samples], plan["units"]) if healthy else None
     return {"schema": "benchmark-v1", "plan": plan, "warmups": warmups,
             "samples": samples, "statistics": summary}
 
