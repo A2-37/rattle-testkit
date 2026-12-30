@@ -23,27 +23,33 @@ def verified_outcome(verdict, code):
 def outcome_counts(report):
     """Validate Bazel verdicts together. Older reports have none to count."""
     runs = report["runs"]
+    replay = report.get("replay")
+    evidence = runs + ([replay] if replay else [])
     if "case_names" in report:
         validate_project(report)
-        for run in runs:
+        for run in evidence:
             if "stack_cases" in run or "case_results" not in run or "outcome" not in run:
                 raise ValueError("incomplete project evidence")
             if run["case_results"] is not None:
                 if run["outcome"] == "timeout":
                     raise ValueError("unexpected case evidence for timeout")
                 stack_cases.validate(run["case_results"], run["exit_code"], report["case_names"])
-    elif any("case_results" in run for run in runs):
+    elif any("case_results" in run for run in evidence):
         raise ValueError("missing project identity")
     if not any("outcome" in run for run in runs):
         return None
     if "target" not in report:
         raise ValueError("unexpected Bazel outcome")
     counts = Counter()
-    for run in runs:
+    for run in evidence:
         verdict = verified_outcome(run.get("outcome"), run["exit_code"])
         if verdict == "timeout" and run.get("stack_cases") is not None:
             raise ValueError("unexpected case evidence for timeout")
-        counts[verdict] += 1
+        if run is replay:
+            if run.get("stack_cases") is not None:
+                stack_cases.validate(run["stack_cases"], run["exit_code"])
+        else:
+            counts[verdict] += 1
     return counts
 
 

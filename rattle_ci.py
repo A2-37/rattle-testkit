@@ -11,7 +11,7 @@ import tempfile
 import stack_cases
 import suite_plan
 from suite_report import publish_overview
-from testkit import publish_text
+from testkit import MAX_SEED, publish_text, seed_scope
 from compare_reports import outcome_counts, read_report, verified_outcome
 from dashboard import render
 from failure_stages import IncompleteSample, RUNTIME, checked_attempt, describe
@@ -26,10 +26,16 @@ TARGETS = {
 ATTEMPTS = 3
 
 
-def measure(workspace, target, testkit, label, project=None, diagnostics=None):
+def measure(workspace, target, testkit, label, project=None, diagnostics=None, *, plan=None, replay=False):
     """Keep incomplete results and Bazel's event stream out of history."""
     names = project["case_names"] if project else []
     flags = ["--diagnose"] if diagnostics is not None else []
+    seed_args = []
+    if plan:
+        seed_args = ["--seed", str(plan[1])]
+        if plan[0] == "fixed":
+            seed_args.append("--fixed-seed")
+        flags.append("--forward-seed")
     print(f"Running {label} for {target}", flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         record = Path(tmp) / "outcomes"
@@ -37,27 +43,39 @@ def measure(workspace, target, testkit, label, project=None, diagnostics=None):
         # The generic runner counts adapter errors as nonzero commands. Its
         # intermediate rate must not appear as a test rate in diagnostic mode.
         options = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL} if flags else {}
+        adapter = [sys.executable, str(ROOT / "bazel_attempt.py"), *flags,
+                   str(workspace), target, str(record), *names]
         proc = subprocess.run([
             sys.executable, str(testkit), "--runs", str(ATTEMPTS),
-            "--include-timings", "--json-report", str(report), "--",
-            sys.executable, str(ROOT / "bazel_attempt.py"), *flags,
-            str(workspace), target, str(record), *names,
+            *seed_args, "--include-timings", "--json-report", str(report), "--", *adapter,
         ], **options)
         data = read_report(report)
-        outcomes = record.read_text(encoding="utf-8").splitlines()
-        runs = data["runs"]
-        if len(runs) != ATTEMPTS or len(outcomes) != ATTEMPTS:
+        runs = list(data["runs"])
+        if len(runs) != ATTEMPTS or seed_scope(data) != plan or "replay" in data:
             raise ValueError("incomplete sample")
         if data.get("target", target) != target:
             raise ValueError("unexpected Testkit target")
         if proc.returncode != int(data["failed"] > 0):
             raise ValueError("unexpected Testkit exit")
+        # Do not repeat setup or build failures. Validate the replay through the
+        # same adapter and keep it out of the original sample and JUnit totals.
+        if replay and data["failed"] and all(r["exit_code"] in (0, 3) for r in runs):
+            first = next(r for r in runs if r["exit_code"])
+            env = dict(os.environ, TESTKIT_SEED=str(first["seed"]))
+            code = subprocess.run(adapter, env=env, **options).returncode
+            data["replay"] = {"run": first["run"], "seed": first["seed"], "exit_code": code}
+            runs.append(data["replay"])
+        outcomes = record.read_text(encoding="utf-8").splitlines()
+        if len(outcomes) != len(runs):
+            raise ValueError("incomplete outcomes")
         if diagnostics is not None:
             rows = [checked_attempt(json.loads(line, object_pairs_hook=unique_fields), run)
                     for line, run in zip(outcomes, runs)]
             if any(row["kind"] not in RUNTIME for row in rows):
                 raise IncompleteSample(rows)
-            diagnostics[label] = rows
+            diagnostics[label] = rows[:ATTEMPTS]
+            if len(rows) > ATTEMPTS:
+                diagnostics[label + " replay"] = rows[ATTEMPTS:]
             outcomes = [RUNTIME[row["kind"]] for row in rows]
         for run, outcome in zip(runs, outcomes):
             if run.get("outcome", outcome) != outcome:
@@ -74,12 +92,12 @@ def measure(workspace, target, testkit, label, project=None, diagnostics=None):
             for run, row in zip(runs, rows):
                 run["case_results" if project else "stack_cases"] = json.loads(row, object_pairs_hook=unique_fields)
         data["target"] = target
-        return clean(data, target, project)
+        return clean(data, target, project, plan)
 
 
-def clean(data, target, project=None):
+def clean(data, target, project=None, plan=None):
     """Project validated reports onto the fixed set of public artifact fields."""
-    if data.get("target") != target or "requested_runs" in data or "seed_mode" in data:
+    if data.get("target") != target or "requested_runs" in data or seed_scope(data) != plan or (plan and "outcome" not in data["runs"][0]):
         raise ValueError("incompatible baseline")
     if project:
         if (data.get("case_id") != project["case_id"]
@@ -91,11 +109,17 @@ def clean(data, target, project=None):
     result = {key: data[key] for key in ("result", "passed", "failed", "demo", "target")}
     if project:
         result.update(project)
+    if plan:
+        result["seed_mode"] = plan[0]
+        if "replay" in data:
+            result["replay"] = data["replay"]
     result["runs"] = []
     for run in data["runs"]:
         if run["exit_code"] not in (0, 3) or "seconds" not in run:
             raise ValueError("incompatible evidence")
         item = {k: run[k] for k in ("run", "seconds", "exit_code")}
+        if plan:
+            item["seed"] = run["seed"]
         if "outcome" in run:
             item["outcome"] = run["outcome"]
         if project:
@@ -150,6 +174,12 @@ def summarize(current, previous, source, logs):
                     failures = [f"`{n}`" for n in names if cases[n] == "fail"]
                     detail = "Failed " + ", ".join(failures) if failures else "All four cases passed"
             lines.append(f'- Attempt {run["run"]} — {detail}')
+    if "seed_mode" in current:
+        lines.append("Seeds in order — " + ", ".join(str(r["seed"]) for r in current["runs"]))
+        if "replay" in current:
+            replay = current["replay"]
+            lines.append(f'Replay of attempt {replay["run"]} (seed {replay["seed"]}) — '
+                         f'{replay["outcome"]}, excluded from totals.')
     higher = previous is not None and fraction(current) > fraction(previous)
     if higher:
         lines.extend(["", "**Observed failure rate increased.** Investigate before merging."])
@@ -201,7 +231,7 @@ def run_suite(args, workspace):
         suite_plan.check_scope(args.baseline, projects)
         for project in projects:
             candidate = suite_plan.folder(args.baseline, project) / "candidate.json"
-            baselines[project["case_id"]] = clean(read_report(candidate), project["target"], project)
+            baselines[project["case_id"]] = clean(read_report(candidate), project["target"], project, args.plan)
     if args.dry_run:
         print(f"Workspace {workspace} | Runs {ATTEMPTS} per target | Test cache disabled")
         print(f"Sequential targets {len(projects)} | Fail fast {args.fail_fast}")
@@ -223,7 +253,7 @@ def run_suite(args, workspace):
         output = suite_plan.folder(args.output, project)
         diagnostics = {}
         try:
-            current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
+            current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics, **args.options)
         except IncompleteSample as failure:
             output.mkdir()
             message = save_diagnostics(output, {"candidate": failure.rows})
@@ -273,7 +303,22 @@ def main():
     base = parser.add_mutually_exclusive_group()
     base.add_argument("--baseline", type=Path, help="matching candidate.json or completed suite directory")
     base.add_argument("--base-testkit", type=Path, help="trusted base checkout's testkit.py")
+    parser.add_argument("--seed", type=int, help="first public TESTKIT_SEED per target")
+    parser.add_argument("--fixed-seed", action="store_true")
+    parser.add_argument("--replay-failure", action="store_true")
     args = parser.parse_args()
+    args.options = {}
+    args.plan = None
+    if args.seed is None and (args.fixed_seed or args.replay_failure):
+        parser.error("fixed seeds and replay require --seed")
+    if args.seed is not None:
+        last = args.seed if args.fixed_seed else args.seed + ATTEMPTS - 1
+        if args.seed < 0 or last > MAX_SEED:
+            parser.error("the full seed plan must fit unsigned 32-bit integers")
+        args.plan = ("fixed", args.seed, None) if args.fixed_seed else ("sequence", args.seed, ATTEMPTS)
+        args.options.update(plan=args.plan, replay=args.replay_failure)
+        if args.dry_run:
+            print(f"Seeds {args.seed} to {last} per target | Replay first failure {args.replay_failure}")
     if args.fail_fast and not args.suite:
         parser.error("--fail-fast requires --suite")
     if args.suite and args.base_testkit:
@@ -301,7 +346,7 @@ def main():
         previous = None
         source = "saved report"
         if args.baseline:
-            previous = clean(read_report(args.baseline), target, project)
+            previous = clean(read_report(args.baseline), target, project, args.plan)
         if args.dry_run:
             if args.base_testkit and not args.base_testkit.is_file():
                 parser.error("expected a base Testkit script")
@@ -311,9 +356,9 @@ def main():
             return 0
         if args.base_testkit:
             source = "fresh run of the base revision"
-            previous = measure(workspace, target, args.base_testkit, "baseline", project, diagnostics)
+            previous = measure(workspace, target, args.base_testkit, "baseline", project, diagnostics, **args.options)
         stage = "candidate"
-        current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics)
+        current = measure(workspace, target, ROOT / "testkit.py", "candidate", project, diagnostics, **args.options)
         stage = "report"
         summary, higher = save_sample(args.output, current, previous, project, diagnostics, source, logs)
     except IncompleteSample as failure:

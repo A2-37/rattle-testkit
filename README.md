@@ -40,7 +40,7 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 
 ## Reproduce a randomized failure
 
-Use `--seed 11 --runs 3 --replay-failure` to give a cooperating command inputs 11, 12 and 13 and repeat the first unsuccessful input once. Use `--fixed-seed` to hold the input constant. [Try the Python and Rattle examples](examples/seeded/README.md). The replay stays outside the sample.
+Use `--seed 11 --runs 3 --replay-failure` to give a cooperating command inputs 11, 12 and 13 and repeat the first unsuccessful input once. Use `--fixed-seed` to hold the input constant. [Try the Python and Rattle examples](examples/seeded/README.md). The replay stays outside the sample. [Use verified seeds in CI](RATTLE_CI.md#repeat-a-failing-input-in-ci).
 
 ## Preview a run
 

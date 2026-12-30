@@ -1,5 +1,6 @@
 """One uncached Bazel invocation for the Rattle CI check. Called by Testkit."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -37,11 +38,19 @@ def outcome(events, target, code, *, details=None):
 
 def main():
     diagnose = sys.argv[1] == "--diagnose"
-    workspace, target, record, *names = sys.argv[2:] if diagnose else sys.argv[1:]
+    args = sys.argv[2:] if diagnose else sys.argv[1:]
+    seed = []
+    if args[0] == "--forward-seed":
+        args = args[1:]
+        value = os.environ.get("TESTKIT_SEED", "")
+        if not value.isascii() or not value.isdecimal() or len(value) > 10 or int(value) >= 2**32:
+            return 2
+        seed = ["--test_env=TESTKIT_SEED=" + value]
+    workspace, target, record, *names = args
     with tempfile.TemporaryDirectory() as folder:
         events = Path(folder).resolve() / "events.json"
         command = ["bazel", "test", "--nocache_test_results", "--flaky_test_attempts=1",
-                   "--build_event_json_file=" + str(events), target]
+                   "--build_event_json_file=" + str(events), *seed, target]
         verdict = "Bazel did not start"
         code = None
         kind = "setup_failure"
