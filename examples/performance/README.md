@@ -1,5 +1,7 @@
 # Measure a repeatable command
 
+For a guided exercise with a deliberate delay and a repair, follow the [performance cookbook](../../docs/community/PERFORMANCE.md). It also covers measuring compiler and proof actions separately.
+
 Run from the Testkit root. Use fresh output names and trusted commands. The first example measures the complete launch, check and exit of a Python process. The three public labels describe the workload, a controlled machine and the toolchain. Choose meaningful labels without personal information.
 
 ```bash
