@@ -1,0 +1,64 @@
+// 100 attempts compete for ten units. Mutants change only the transaction.
+use std::sync::{Barrier, Mutex};
+use std::thread;
+use std::time::Instant;
+
+#[derive(Drop)]
+struct Shop {
+    stock: u8,
+    sold: usize,
+    seen: [bool; 100],
+}
+
+#[unconfined]
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let workers: usize = args.next().unwrap().parse().unwrap();
+    let mode: usize = args.next().unwrap().parse().unwrap();
+    assert!(workers > 0 && workers <= 100 && mode <= 4);
+    let shop = &Mutex::new(Shop { stock: 10, sold: 0, seen: [false; 100] });
+    let gate = &Barrier::new(workers);
+    let output = &Mutex::new(());
+    thread::scope(|scope| {
+        for worker in 0..workers {
+            scope.spawn(move || {
+                gate.wait();
+                let mut id = worker;
+                while id < 100 {
+                    let key = if mode == 2 || mode == 3 { id % 5 } else { id };
+                    let start = Instant::now();
+                    // A controlled split between reading and writing. No lock spans the barrier.
+                    let split = id == worker && (mode == 1 || mode == 4);
+                    let snapshot = if split {
+                        let state = shop.lock();
+                        let values = (state.stock, state.sold);
+                        drop(state);
+                        gate.wait();
+                        values
+                    } else { (0u8, 0usize) };
+                    let mut state = shop.lock();
+                    let stock = if split && mode == 1 { snapshot.0 } else { state.stock };
+                    let count = if split && mode == 4 { snapshot.1 } else { state.sold };
+                    let fresh = !*state.seen.get(key).unwrap();
+                    let accepted = (fresh || mode == 2) && inventory::accepts(stock, 1);
+                    if accepted {
+                        state.stock = inventory::remaining(stock, 1);
+                        state.sold = count.checked_add(1).unwrap();
+                        *state.seen.get_mut(key).unwrap() = true;
+                    }
+                    drop(state);
+                    // Finish all split transactions before any second attempt.
+                    if split { gate.wait(); }
+                    let ns = start.elapsed().as_nanos();
+                    let grant = if accepted { 1 } else { 0 };
+                    let lock = output.lock();
+                    println!("{id} {worker} {key} {grant} {ns}");
+                    drop(lock);
+                    id = id.checked_add(workers).unwrap();
+                }
+            });
+        }
+    });
+    let state = shop.lock();
+    println!("{} {}", state.stock, state.sold);
+}
