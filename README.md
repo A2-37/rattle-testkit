@@ -32,6 +32,7 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 | Catch a boundary error in a library | [Admission example](examples/projects/README.md#how-do-i-catch-an-off-by-one-error) | Existing Linux or WSL2 build |
 | Diagnose an unsatisfied contract | [Packing example](examples/projects/README.md#what-does-a-rejected-contract-look-like) | Existing Linux or WSL2 build |
 | Investigate a real, recorded failure | [Explore six stack runs](#find-the-failing-case) | Python 3.8+ |
+| Diagnose shared state and limit inherited variables | [Process and working directory isolation](examples/isolation/README.md) | Python or a prepared Rattle build |
 | Investigate intermittent results by seed and case | [Analyze repeated attempts](examples/intermittent/README.md) | One report or a matching history |
 | See how a passing retry can hide a failure | [Try the simulation](#try-it-in-30-seconds) | Python 3.8+ |
 | Run tests against your own checkout | [Check setup](#check-setup) and [run a target](#run-a-real-rattle-test) | Prepared Linux or WSL2 build |
