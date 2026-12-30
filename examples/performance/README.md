@@ -22,3 +22,18 @@ python3 benchmark.py --warmup 1 --runs 10 --case-id even-v1 --host-id lab-a \
 - Throughput is total work divided by total measured time. The default unit is one invocation. Set `--units N` only when each custom command checks exactly N units of work. Verify correctness inside the command and return nonzero on any mismatch.
 - Exit 0 means every invocation passed. A failure or timeout anywhere, including warmup, returns 1 and withholds statistics. Invalid setup, missing Bazel evidence or publication errors return 2. Child output is suppressed. Run a single command locally when investigating a problem.
 - Reports contain public IDs and the selected Bazel label, never command arguments or raw logs. Choose labels before running. Keep reports private until reviewed. Older reliability JSON remains separate.
+
+## Is the change actionable?
+
+Repeat the same command with a new filename (`after.json`) on the same controlled host. Keep the input, build options, environment, toolchain, measurement plan and load comparable. Use a fresh run even if the program is unchanged. Keep the revisions in your experiment notes.
+
+```bash
+python3 compare_performance.py before.json after.json --threshold 10 --json-report comparison.json
+python3 compare_performance.py before.json after.json --metric units_per_second --gate
+```
+
+Matching plans and explicit `--case-id`, `--host-id` and `--toolchain-id` are required. Labels are declarations. Testkit cannot verify identical hosts, programs or work. Compare the same workload across code revisions. Never compare the same file to itself.
+
+The default metric is median time. P90, P95, P99 and throughput are selectable. The change is signed relative to baseline. Longer time or lower throughput beyond the threshold is a regression. Equality is within budget. Both samples need at least ten observations and a coefficient of variation at most 0.20 by default. Adjust `--min-samples` and `--max-cv` before the experiment. The percentile minimum still applies.
+
+Advisory mode returns 0 after a valid comparison. With `--gate`, a regression returns 1 and inconclusive evidence returns 2. Invalid inputs, unhealthy samples and incompatible plans always return 2. These are policy checks, not significance tests. Rerun noisy samples under controlled conditions before making an attribution.
