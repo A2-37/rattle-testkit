@@ -10,6 +10,11 @@ Choose a question, then check the expected observation before running the exampl
 | Try contract testing | [Packing](TECHNIQUES.md) · `--only contract` | Identify a broken return obligation | Live · Rattle |
 | Measure mutation testing results | [Gate passes](TECHNIQUES.md) · `--only mutation` | Find the credentials that kill each mutant | Live · Rattle |
 | Automate regression testing | [Pagination](TECHNIQUES.md) · `--only regression` | Protect the first row of a new page | Live · Rattle |
+| Repeat a randomized input | [Seed plans](../../examples/seeded/README.md) · `--seed 11 --runs 3` | Record 11, 12 and 13 beside their exit codes | Python or live Rattle |
+| Reproduce a failure automatically | [Replay once](../../examples/seeded/README.md) · `--replay-failure` | Repeat only the first unsuccessful input outside the original totals | Python or live Rattle |
+| Check a property over generated inputs | [Byte models](../../examples/properties/README.md) · `--size 256` | Check all possible byte values against independent specifications | Live · Rattle |
+| Compare mutation scores | [Nine changes](../../examples/properties/README.md) | See why a 32-input sample can miss row 201 | Live · Rattle |
+| Investigate a possible flaky test | [Intermittent results](../../examples/intermittent/README.md) | Compare repeated observations of the same seed and separate cases from target verdicts | Offline · saved JSON |
 | Find the failing case | [Replay the six stack attempts](README.md) | Only dynamic dispatch fails in the middle pair | Recorded · offline |
 | Reproduce a regression with a control | [Evidence lab 3](LABS.md) | The Python stack removes the wrong item. Both control and repair pass | Python · offline |
 | Distinguish failure, timeout and recovery | [Try a timeout report](../../RATTLE_CI.md#try-a-timeout-report-offline) | Two reports have equal rates. Only one has a verified-outcome field on every run | Synthetic · offline |
@@ -24,6 +29,18 @@ Choose a question, then check the expected observation before running the exampl
 | Report to CI with JUnit | [Composite action and workflow](../../examples/projects/README.md#how-do-i-run-this-in-ci) | Each candidate attempt produces one suite. Missing detail falls back to the target | Prepared host |
 | Distinguish setup, compilation, contract verification and runtime failure | [Evidence lab 5](LABS.md) | Enable `--diagnose` and compare structured evidence for each stage | Live · Rattle |
 | Diagnose a missing result | [Troubleshooting](TROUBLESHOOTING.md) | Identify which layer produced evidence and where it stopped | Any host |
+
+## Is a mixed result a flaky test?
+
+Start with the [recorded stack history](README.md). Run this from the repository root.
+
+```bash
+python3 flake_analysis.py examples/stack-history/baseline.json examples/stack-history/regression.json examples/stack-history/recovery.json
+```
+
+Only dynamic dispatch switched twice. The edit and repair explain that pattern. Now try the [ticket exercise](../../examples/seeded/README.md) twice with the same defect. Each batch passes twice and fails once. When you group by seed, twelve fails consistently and the other inputs always pass. Keep twelve as a regression test. For a seed that both passes and fails, hold the revision fixed and investigate shared state, timing and external dependencies.
+
+The [property lab](../../examples/properties/README.md) asks a different question. Which inputs would have found the defect earlier? The order examples miss the upper limit. Generated checks include it every time. The pagination mutant at 201 rows survives one sample, illustrating why it helps to exhaust small domains.
 
 ## QA path • Find a defect without changing the tests
 
