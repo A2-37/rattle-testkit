@@ -1,0 +1,13 @@
+{
+  "case_id": "inventory-v1",
+  "target": "//examples/inventory:inventory_test",
+  "case_names": [
+    "inventory::ordinary_sale",
+    "inventory::reject_empty_and_short_stock",
+    "inventory::order_limit",
+    "inventory::price_bands",
+    "inventory::last_unit",
+    "inventory::inventory_balance",
+    "inventory::seeded_sale"
+  ]
+}

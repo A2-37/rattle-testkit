@@ -10,6 +10,8 @@ Open `docs/community/index.html` locally for a searchable offline guide and an i
 
 **New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
 
+**Want a worked QA project?** [Write your first three tests](examples/even/README.md), then [investigate a stock reservation defect](examples/inventory/README.md). Follow eight requirements through contracts, seeded tests, a deliberate mutation, a repair and a two-target CI suite. Start with [Windows, WSL2 and Linux setup](examples/inventory/SETUP.md).
+
 **Already have a Rattle build?** [Check your setup](#check-setup) and [run a live test](#run-a-real-rattle-test). [Test your own Rattle library](examples/projects/README.md) with a public case list, a CI action and individual results in HTML and JUnit.
 
 **Did a test actually run?** Add [`--diagnose`](RATTLE_CI.md#identify-the-failing-stage) to `rattle_ci.py` to distinguish setup, compilation, contract verification and runtime failures. It records Bazel's exit code separately and keeps incomplete samples out of comparisons.
