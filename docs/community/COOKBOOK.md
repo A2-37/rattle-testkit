@@ -4,6 +4,11 @@ Choose a question, then check the expected observation before running the exampl
 
 | How do I… | Start here | What to look for | Evidence |
 | --- | --- | --- | --- |
+| Investigate a stock reservation defect | [Inventory requirements and repair](../../examples/inventory/README.md) | Check the exact failed cases before accepting a repair | Live · Rattle |
+| Replay a verified CI failure | [Project and suite seeds](../../RATTLE_CI.md#repeat-a-failing-input-in-ci) | Check replay separately from the three original attempts | Live · Rattle |
+| Bound a hung command | [Client deadlines](../../README.md#bound-a-hung-command) | An expired child has no observed exit code | Python or live Rattle |
+| Save a failed attempt locally | [Private logs](../../README.md#keep-only-unsuccessful-output) | Inspect one bounded file, keep it out of the report | Python · offline |
+| Isolate shared files or environment | [State leak exercise](../../examples/isolation/README.md) | Compare fresh processes with fresh working folders | Python or live Rattle |
 | Apply boundary-value analysis | [Admission](TECHNIQUES.md) · `--only boundary` | Check one below, exactly at and one above capacity | Live · Rattle |
 | Use equivalence partitioning | [Fares](TECHNIQUES.md) · `--only partition` | Select one age from each fare band | Live · Rattle |
 | Practice negative testing | [Orders](TECHNIQUES.md) · `--only negative` | Reject zero and oversized orders | Live · Rattle |
@@ -29,6 +34,25 @@ Choose a question, then check the expected observation before running the exampl
 | Report to CI with JUnit | [Composite action and workflow](../../examples/projects/README.md#how-do-i-run-this-in-ci) | Each candidate attempt produces one suite. Missing detail falls back to the target | Prepared host |
 | Distinguish setup, compilation, contract verification and runtime failure | [Evidence lab 5](LABS.md) | Enable `--diagnose` and compare structured evidence for each stage | Live · Rattle |
 | Diagnose a missing result | [Troubleshooting](TROUBLESHOOTING.md) | Identify which layer produced evidence and where it stopped | Any host |
+
+## A reservation fails on the last allowed unit
+
+A shop accepts between one and twelve units when stock is available. A developer changes `quantity <= 12` to `quantity < 12`. Predict the result at stock 20 for orders 11, 12 and 13. Which rule still prevents subtracting more than the available stock?
+
+| Check | Seed 11 | Seed 12 | Seed 13 |
+| --- | --- | --- | --- |
+| Order boundary | Fail | Fail | Fail |
+| Stock balance over 60 pairs | Fail | Fail | Fail |
+| One order chosen by seed | Pass | Fail | Pass |
+| Ordinary sale, rejected orders, price bands and last unit | Pass | Pass | Pass |
+
+These are [live results from the deliberate change](../../examples/inventory/README.md). The subtraction contract still holds. The boundary and balance checks always include twelve, so the whole target fails three times. The seeded test checks only one quantity at a time. Testkit replays the first failed target with seed 11. Use `--seed 12 --fixed-seed` to focus on the seeded case.
+
+Run the [automated investigation](../../inventory_lab.py) in a [prepared workspace](../../examples/inventory/SETUP.md). Both control and repair must pass all three attempts. Each defect attempt must match the table.
+
+```bash
+python3 inventory_lab.py --workspace "$RATTLE_DIR" --output "$LAB/investigation"
+```
 
 ## Is a mixed result a flaky test?
 

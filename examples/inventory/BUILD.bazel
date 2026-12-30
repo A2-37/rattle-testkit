@@ -1,0 +1,12 @@
+load("//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "inventory",
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "inventory_test",
+    crate = ":inventory",
+    size = "small",
+)

@@ -4,7 +4,10 @@ Start with the earliest place where the observation differed from your expectati
 
 | Symptom | Check first | Action |
 | --- | --- | --- |
-| WSL cannot find the workspace | Is this the inner directory containing `MODULE.bazel`? | Run from the Linux shell. Use Linux paths. The starter preparation script instead takes the outer Git clone. |
+| WSL cannot find the workspace | Is this the inner directory containing `MODULE.bazel`? | Follow the [WSL setup checks](../../examples/inventory/SETUP.md). Run from the Linux shell. Use Linux paths. The starter preparation script instead takes the outer Git clone. |
+| A command hangs | Check which process is blocked | Set a [process deadline](../../README.md#bound-a-hung-command). Check separate Bazel test and case verdicts. |
+| First attempt passes and later ones fail | Check for files or other state shared across invocations | Try [isolated working directories](../../examples/isolation/README.md) with the same input |
+| A replay passes | Check its seed and case list | Keep the original result. Check [local failure evidence](../../README.md#keep-only-unsuccessful-output) for the first failed attempt |
 | Setup check passes but Bazel fails | The setup check inspects metadata only | Check the local toolchain, dependencies, available memory and the first build diagnostic. |
 | No completed candidate and CI exits 2 | Setup, build, event collection or reporting may have failed | Check for a matching uncached result and a writable, new output directory. Ignore incomplete output. Inspect the actual proof diagnostic before reporting a contract failure. |
 | An older report shows N/A for test failures and timeouts | Look for `runs[].outcome` | Keep the measured rate. Never infer a timeout from exit 3 or duration. |

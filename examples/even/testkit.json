@@ -1,0 +1,9 @@
+{
+  "case_id": "even-v1",
+  "target": "//examples/even:even_test",
+  "case_names": [
+    "even::zero",
+    "even::positive_even",
+    "even::odd"
+  ]
+}

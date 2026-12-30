@@ -1,0 +1,81 @@
+// One order line may reserve up to twelve units from available stock.
+pub fn accepts(stock: u8, quantity: u8) -> bool
+    ensures { result ≡ true → quantity ≤ stock }
+{
+    quantity > 0 && quantity <= 12 && quantity <= stock
+}
+
+#[total]
+fn deduct(stock: u8, quantity: u8) -> u8
+    requires { quantity ≤ stock }
+    ensures { result ≡ stock - quantity }
+{
+    stock - quantity
+}
+
+pub fn remaining(stock: u8, quantity: u8) -> u8 {
+    if accepts(stock, quantity) { deduct(stock, quantity) } else { stock }
+}
+
+// The discount is a percentage, awarded only on accepted orders.
+pub fn discount(stock: u8, quantity: u8) -> u8 {
+    if !accepts(stock, quantity) { 0 }
+    else if quantity >= 10 { 10 }
+    else if quantity >= 5 { 5 }
+    else { 0 }
+}
+
+#[test]
+fn ordinary_sale() {
+    assert_eq!(remaining(20, 3), 17);
+}
+
+#[test]
+fn reject_empty_and_short_stock() {
+    assert!(!accepts(20, 0));
+    assert_eq!(remaining(2, 3), 2);
+    assert_eq!(discount(2, 10), 0);
+}
+
+#[test]
+fn order_limit() {
+    assert!(accepts(20, 11));
+    assert!(accepts(20, 12));
+    assert!(!accepts(20, 13));
+}
+
+#[test]
+fn price_bands() {
+    assert_eq!(discount(20, 4), 0);
+    assert_eq!(discount(20, 5), 5);
+    assert_eq!(discount(20, 9), 5);
+    assert_eq!(discount(20, 10), 10);
+}
+
+#[test]
+fn last_unit() {
+    assert_eq!(remaining(1, 1), 0);
+}
+
+#[test]
+fn inventory_balance() {
+    for stock in [0, 1, 5, 12, 20, 255] {
+        for quantity in [0, 1, 4, 5, 9, 10, 11, 12, 13, 255] {
+            let after = remaining(stock, quantity);
+            if quantity == 0 || quantity > 12 || quantity > stock {
+                assert_eq!(after, stock);
+            } else {
+                assert_eq!((after as u16) + (quantity as u16), stock as u16);
+            }
+        }
+    }
+}
+
+#[test]
+fn seeded_sale() {
+    let text = std::env::var("TESTKIT_SEED").unwrap();
+    let seed = text.as_str().parse::<u32>().unwrap();
+    let quantity = (seed % 256) as u8;
+    let expected = if quantity > 12 { 20 } else { 20 - quantity };
+    assert_eq!(remaining(20, quantity), expected);
+}

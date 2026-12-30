@@ -1,0 +1,19 @@
+// Zero is an even number, too.
+pub fn is_even(value: u8) -> bool {
+    value % 2 == 0
+}
+
+#[test]
+fn zero() {
+    assert!(is_even(0));
+}
+
+#[test]
+fn positive_even() {
+    assert!(is_even(42));
+}
+
+#[test]
+fn odd() {
+    assert!(!is_even(7));
+}
