@@ -77,3 +77,14 @@ python3 benchmark.py --resources --warmup 1 --runs 10 --json-report cpu.json -- 
 CPU percent is total measured CPU time divided by total measured whole-process wall time, multiplied by 100. Multiple threads can exceed 100%. Peak memory is the maximum reported child RSS. Growth is the last minus first measured peak. A missing peak leaves the aggregate unavailable. Warmups remain separate.
 
 The OS can include launcher overhead and accounting for descendants waited on by the child. Very short commands are sensitive to timer resolution and process launch costs. On Linux without a usable PID file descriptor the wait can add about a millisecond of polling latency. Repeated child peaks cannot establish a memory leak in a persistent service. No host-wide monitoring is performed. The verified Bazel mode refuses resource tracking because a shared server is outside the measured process.
+
+## Read an offline report
+
+Pass one benchmark, an oldest-first series of comparable runs or a complete load profile. The output is a self-contained HTML file. For a history, compare the first and last median under the default policy. For a profile, compare the shape of the ordered workloads. The histogram always describes the latest measured samples.
+
+```bash
+python3 performance_dashboard.py before.json after.json -o history.html --summary history.md
+python3 performance_dashboard.py --profile volume "$LAB/volume/"*.json -o volume.html
+```
+
+The [performance workflow](../../.github/workflows/performance.yml) runs on pull requests, pushes to main, manual dispatch and Tuesdays at 07:17 UTC. It validates two Python batches at the same revision within a single job. A noisy or slow measurement is advisory. A broken command, invalid report or failed export still fails the job. The job publishes only the named smoke reports. Never compare its `same-job` labels across hosted runners or present those timings as Rattle evidence.

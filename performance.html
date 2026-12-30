@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title · Rattle Testkit performance</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#153436;background:#f1f5f5;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f32;color:white;padding:26px 0 38px}
+main,header>div{width:min(1160px,94%);margin:auto}
+header p{color:#c5dbd8;margin:0}
+h1{margin:16px 0 6px;font-size:clamp(1.6rem,4vw,2.8rem);overflow-wrap:anywhere;line-height:1.2}
+h2{font-size:1.05rem;margin:0 0 8px}
+.brand{letter-spacing:.13em;text-transform:uppercase;font-weight:700;font-size:.77rem;color:#83e5ce}
+section,aside{background:white;border:1px solid #d4e1e0;border-radius:14px;padding:clamp(15px,2.3vw,28px);margin-top:18px;min-width:0}
+aside{display:flex;align-items:center;gap:14px;padding:18px;flex-wrap:wrap;margin-top:-16px;box-shadow:0 4px 12px #173b3e09}
+aside b{background:#dcf5eb;color:#10624d;border-radius:7px;padding:5px 11px}
+.warn b{color:#754100;background:#fff1ce}
+.bad b{color:#a03123;background:#ffe6df}
+.cards,.charts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.cards div{border-left:3px solid #74c6b5;padding-left:14px;overflow-wrap:anywhere}
+strong{display:block;font-size:clamp(1.15rem,2vw,1.65rem);line-height:1.25}
+.cards span,p,footer,.axis{font-size:.88rem;color:#486163}
+.charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.charts p{margin-top:0}
+.bars{display:flex;gap:clamp(2px,.6vw,8px);height:158px;align-items:flex-end;
+background:repeating-linear-gradient(0deg,#dfebea 0 1px,transparent 1px 25%);margin:36px 0 4px;border-bottom:1px solid #829796}
+.bars div{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.bars i{width:100%;max-width:68px;display:block;border-radius:4px 4px 0 0;flex:none;background:#128572;min-height:2px}
+.indigo i{background:#5368bb}
+.bars i[style="height:0.0000%"]{min-height:0}
+.bars small{font-size:.73rem}
+.axis{display:flex;justify-content:space-between;gap:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
+th,td{text-align:right;border-bottom:1px solid #d9e5e5;padding:12px 10px}
+th{background:#f3f7f7}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{background:#edf9f6;font-weight:600}
+section>p:last-child{margin-bottom:0}
+footer{margin:24px 0 36px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{display:block}.cards div{padding-left:8px}.bars small{font-size:.65rem}}
+@media print{body{background:white}section{break-inside:avoid}table{font-size:9px}td,th{padding:4px}header{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Rattle Testkit &nbsp; / &nbsp; Performance</div>
+<h1>$title</h1><p>$label</p></div></header>
+<main>
+<aside class="$tone"><b>$quality</b><span>$detail</span></aside>
+$body
+<footer>Local benchmark report · Confirm equivalent inputs and machine conditions before attributing a difference.</footer>
+</main>
+</body>
+</html>
