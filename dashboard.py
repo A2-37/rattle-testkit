@@ -118,6 +118,11 @@ def panel(report, index):
         replay = report["replay"]
         note += (f'<p>Replay of #{replay["run"]} with seed {replay["seed"]} returned '
                  f'exit {replay["exit_code"]}. Excluded from the sample.</p>')
+        if "outcome" in replay:
+            detail = replay.get("case_results", replay.get("stack_cases"))
+            cases = (" · ".join(f"{k} {v}" for k, v in detail.items()) if detail
+                     else "No case evidence")
+            note += f'<p>Verified replay — {replay["outcome"]}. {cases}</p>'
     measured = sum("seconds" in run for run in runs)
     if measured:
         caption = (f"Timed {measured} of {total} attempts, including any build work. "

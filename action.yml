@@ -16,6 +16,15 @@ inputs:
   diagnose:
     description: Set to true for sanitized Bazel failure stages and raw exit codes
     default: 'false'
+  seed:
+    description: Optional public starting seed for each target
+    default: ''
+  fixed-seed:
+    description: Repeat the same seed
+    default: 'false'
+  replay-failure:
+    description: Replay the first unsuccessful test input per target
+    default: 'false'
   baseline:
     description: Optional previous candidate JSON or complete suite results directory
     default: ''
@@ -30,6 +39,9 @@ runs:
         SUITE: ${{ inputs.suite }}
         REPORT_DIR: ${{ inputs.output }}
         DIAGNOSE: ${{ inputs.diagnose }}
+        FIRST_SEED: ${{ inputs.seed }}
+        FIXED: ${{ inputs.fixed-seed }}
+        REPLAY: ${{ inputs.replay-failure }}
         PREVIOUS: ${{ inputs.baseline }}
       run: |
         if [[ -n "$MANIFEST" && -z "$SUITE" ]]; then
@@ -43,6 +55,9 @@ runs:
         if [[ "$DIAGNOSE" == true ]]; then
           args+=(--diagnose)
         fi
+        if [[ -n "$FIRST_SEED" ]]; then args+=("--seed=$FIRST_SEED"); fi
+        if [[ "$FIXED" == true ]]; then args+=(--fixed-seed); fi
+        if [[ "$REPLAY" == true ]]; then args+=(--replay-failure); fi
         if [[ -n "$PREVIOUS" ]]; then
           args+=(--baseline "$PREVIOUS")
         fi

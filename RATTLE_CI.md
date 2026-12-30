@@ -236,3 +236,18 @@ runner output before claiming individual passes. A confirmed Bazel target
 verdict still controls the exit code. Cached and ambiguous Bazel outcomes
 remain invalid. Legacy stack reports without case data work alongside new
 ones. Memory reports record target outcomes without stack cases.
+
+## Repeat a failing input in CI
+
+Prepare [the seeded package](examples/seeded/README.md) and the ordinary projects in a disposable workspace. From the Testkit root run the following with new output folders.
+
+```bash
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --project examples/seeded/testkit.json \
+  --seed 11 --replay-failure --diagnose --output "$LAB/seed-check"
+python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/seeded/suite.json \
+  --seed 11 --replay-failure --output "$LAB/seed-suite"
+```
+
+For the composite action add `seed: '11'` and `replay-failure: 'true'` under `with`. Each target starts at 11. Use `--fixed-seed` or `fixed-seed: 'true'` to repeat one input. Tests must actually consume `TESTKIT_SEED`. An ambient variable alone does not enable forwarding.
+
+Use the [ticket defect](examples/seeded/README.md) to see seed 12 fail. Check the verified outcome and the order case in `candidate.json` and the target dashboard. The first unsuccessful test per complete sample gets one replay. An unverified attempt makes the sample incomplete. Replays stay outside the rate, case history totals, JUnit and original gate. Missing case details remain unavailable. Use the same starting seed, plan, target and case identity for saved baselines. Unseeded historical reports still work with unseeded runs.

@@ -65,8 +65,13 @@ def seed_scope(data):
     if "replay" in data:
         replay = data["replay"]
         failed = next((r for r in runs if r["exit_code"]), None)
-        if (not failed or not isinstance(replay, dict) or set(replay) != {"run", "seed", "exit_code"}
-                or any(type(v) is not int for v in replay.values())
+        fields = {"run", "seed", "exit_code"}
+        allowed = fields.copy()
+        if "outcome" in runs[0]:
+            allowed.add("outcome")
+            allowed.update(k for k in ("case_results", "stack_cases") if k in runs[0])
+        if (not failed or not isinstance(replay, dict) or set(replay) != allowed
+                or any(type(replay[k]) is not int for k in fields)
                 or replay["run"] != failed["run"] or replay["seed"] != failed["seed"]):
             raise ValueError("invalid replay")
     return mode, first, requested if mode == "sequence" else None
