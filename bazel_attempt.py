@@ -9,6 +9,7 @@ import time
 
 from failure_stages import Evidence, RUNTIME
 from project_cases import unique_fields
+from testkit import deadline
 import stack_cases
 
 
@@ -46,6 +47,10 @@ def main():
         if not value.isascii() or not value.isdecimal() or len(value) > 10 or int(value) >= 2**32:
             return 2
         seed = ["--test_env=TESTKIT_SEED=" + value]
+    timeout = 3600
+    if args[0] == "--timeout":
+        timeout = deadline(args[1])
+        args = args[2:]
     workspace, target, record, *names = args
     with tempfile.TemporaryDirectory() as folder:
         events = Path(folder).resolve() / "events.json"
@@ -59,7 +64,7 @@ def main():
         try:
             # Keep compiler output and Bazel events out of public diagnostics.
             options = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL} if diagnose else {}
-            code = subprocess.run(command, cwd=workspace, timeout=3600, **options).returncode
+            code = subprocess.run(command, cwd=workspace, timeout=timeout, **options).returncode
             kind = "unverified"
             with events.open(encoding="utf-8") as stream:
                 hook = unique_fields if diagnose else None

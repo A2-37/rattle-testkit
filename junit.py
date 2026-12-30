@@ -9,13 +9,16 @@ from testkit import publish_text
 
 def export(source, output):
     data = read_report(source)
+    expired = sum(bool(r.get("process_timeout")) for r in data["runs"])
     root = ET.Element("testsuite", name="Testkit", tests=str(len(data["runs"])),
-                      failures=str(data["failed"]), errors="0", skipped="0")
+                      failures=str(data["failed"] - expired), errors=str(expired), skipped="0")
     for run in data["runs"]:
         case = ET.SubElement(root, "testcase", classname="Testkit", name=f'Attempt {run["run"]}')
         if "seconds" in run:
             case.set("time", str(run["seconds"]))
-        if run["exit_code"] != 0:
+        if run.get("process_timeout"):
+            ET.SubElement(case, "error", type="process_timeout", message="Process deadline exceeded")
+        elif run["exit_code"] != 0:
             reason = "Test timeout" if run.get("outcome") == "timeout" else "Nonzero exit"
             ET.SubElement(case, "failure", message=reason)
     publish_text(output, ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8"))
