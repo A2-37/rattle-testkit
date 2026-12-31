@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask the community
+    url: https://github.com/karthik1219/rattle-testkit/discussions/categories/q-a
+    about: Ask about setup, testing techniques or interpreting a result.
+  - name: Propose an idea
+    url: https://github.com/karthik1219/rattle-testkit/discussions/categories/ideas
+    about: Discuss a new use case before opening an implementation issue.
+  - name: Share a testing example
+    url: https://github.com/karthik1219/rattle-testkit/discussions/categories/show-and-tell
+    about: Share a small public exercise and explain the evidence.

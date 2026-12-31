@@ -43,3 +43,17 @@ class CommunityLaunch(unittest.TestCase):
             ids = re.findall(r"^ +id: (\S+)$", source, re.M)
             self.assertEqual(len(ids), len(set(ids)), path.name)
             self.assertGreater(len(ids), 0, path.name)
+
+    def test_discussion_forms_match_public_routes(self):
+        forms = ROOT / ".github/DISCUSSION_TEMPLATE"
+        prefix = GITHUB + "/discussions/categories/"
+        config = read(".github/ISSUE_TEMPLATE/config.yml")
+        for slug in ("q-a", "ideas", "show-and-tell"):
+            target = prefix + slug
+            self.assertIn(target, links("SUPPORT.md"))
+            self.assertIn(target, links("README.md"))
+            self.assertIn("url: " + target, config)
+            template = (forms / (slug + ".yml")).read_text(encoding="utf-8")
+            self.assertIn("id: source", template)
+            self.assertIn("credentials", template)
+        self.assertIn(prefix + "announcements", links("SUPPORT.md"))
