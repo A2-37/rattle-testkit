@@ -4,6 +4,8 @@
 
 Use Testkit to check your development environment, run Bazel tests repeatedly and compare results before and after a code change. Save the results as JSON for CI or open an offline HTML dashboard to see when a failure first appeared and whether it came back.
 
+[Download the latest release](https://github.com/karthik1219/rattle-testkit/releases) · [Release notes](CHANGELOG.md) · [Verify offline files](docs/RELEASING.md#publish-and-verify)
+
 **[Community field guide](docs/community/README.md)** · [Testing cookbook](docs/community/COOKBOOK.md) · [Troubleshooting](docs/community/TROUBLESHOOTING.md) · [Keyword reference](docs/community/KEYWORDS.md) · [Test area map](docs/community/SUITES.md)
 
 Open `docs/community/index.html` locally for a searchable offline guide and an interactive regression exercise. No compiler or local server is required.

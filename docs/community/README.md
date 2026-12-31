@@ -23,6 +23,8 @@ This independent community guide pairs [Rattle Testkit](https://github.com/karth
 | Set up project reporting | [CI path](COOKBOOK.md) | Existing Linux or WSL2 build for live checks |
 | Understand a missing result | [Troubleshooting](TROUBLESHOOTING.md) | A summary or report |
 | Contribute a reproducible check | [Recipe template](RECIPE.md) | A question, control and expected observation |
+| Choose a first contribution | [Community roadmap](../../ROADMAP.md) | A starter issue or an idea to discuss |
+| Ask a question | [GitHub Discussions](https://github.com/karthik1219/rattle-testkit/discussions) | A public example and the result you expected |
 | Diagnose a regression | Follow the exercise below | Testkit checkout and Python 3.8+ |
 | Decide whether a timeout belongs to the test or the runner | [Evidence lab](LABS.md) | Read the examples offline |
 | Learn Rattle from a concrete function | [Contracts and the arithmetic example](RESEARCH.md) | A browser for the source links |
