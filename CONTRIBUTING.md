@@ -5,7 +5,7 @@ No Rattle installation is needed for local checks.
 
 ## Start here
 
-Choose a small change and include an example of how you checked it. No assigned issue is required.
+Choose a small change and include an example of how you checked it. No assigned issue is required. If you want feedback before coding, [discuss an idea](https://github.com/karthik1219/rattle-testkit/discussions/categories/ideas) or [ask a question](https://github.com/karthik1219/rattle-testkit/discussions/categories/q-a).
 
 Check the [open good first issues](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) for current availability. These examples show what a small contribution looks like. If one has closed, use the linked work as a reference.
 

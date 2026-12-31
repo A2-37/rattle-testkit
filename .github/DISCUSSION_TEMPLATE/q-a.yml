@@ -1,0 +1,33 @@
+title: "[Question] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to Rattle Testkit. This discussion is public. Use placeholders for private data.
+        Leave out personal paths, credentials, raw logs, binaries and vulnerability details.
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to test?
+      description: Describe the behavior you expect and where you got stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What have you tried?
+      description: Give the smallest public example. Include the Testkit version, OS, Python version and whether you used a compiler.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: What evidence is available?
+      options:
+        - Question or proposal only
+        - Python or synthetic exercise
+        - Saved report or source review
+        - Live Rattle execution
+        - A combination described above
+    validations:
+      required: true

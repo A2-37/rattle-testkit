@@ -1,0 +1,33 @@
+title: "[Example] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to Rattle Testkit. This discussion is public. Use placeholders for private data.
+        Leave out personal paths, credentials, raw logs, binaries and vulnerability details.
+  - type: textarea
+    id: question
+    attributes:
+      label: What did you test?
+      description: Explain the requirement and the technique. Share public source or a small example others can reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What did the check reveal?
+      description: State what passed or failed, how you verified a repair and what remains unknown.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: What evidence is available?
+      options:
+        - Question or proposal only
+        - Python or synthetic exercise
+        - Saved report or source review
+        - Live Rattle execution
+        - A combination described above
+    validations:
+      required: true

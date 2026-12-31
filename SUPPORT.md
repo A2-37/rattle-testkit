@@ -1,6 +1,22 @@
 # Support
 
-Thanks for using rattle-testkit. This guide explains where to look for help and what details make a report easier to act on.
+Rattle Testkit is an independent community project. Choose the place where someone can help you most directly.
+
+| I want to… | Where to go |
+| --- | --- |
+| Understand a result or get unstuck | [Q&A](https://github.com/karthik1219/rattle-testkit/discussions/categories/q-a) |
+| Explore an improvement before building it | [Ideas](https://github.com/karthik1219/rattle-testkit/discussions/categories/ideas) |
+| Share a test, case study or teaching exercise | [Show and tell](https://github.com/karthik1219/rattle-testkit/discussions/categories/show-and-tell) |
+| Follow releases and community news | [Announcements](https://github.com/karthik1219/rattle-testkit/discussions/categories/announcements) |
+| Report a reproducible problem or propose a concrete recipe | [Issue forms](https://github.com/karthik1219/rattle-testkit/issues/new/choose) |
+| Help with an existing task | [First contributions](CONTRIBUTING.md#start-here) |
+
+## Make discussions useful
+
+- Search for an existing thread. In a new one, ask one question and show what you expected and observed. State whether the example was simulated, replayed from a report or run with a live compiler.
+- Explain unfamiliar terms and critique the example respectfully. Keep questions about Testkit here. Distinguish a tool problem from an upstream language question.
+- When a reply solves your question, mark the answer and add any missing reproduction steps. If an idea becomes a concrete task, link the discussion and issue in both directions.
+- Keep sensitive information out of public posts. Use GitHub’s reporting controls to flag abuse.
 
 ## Before opening an issue
 

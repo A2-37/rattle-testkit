@@ -1,0 +1,33 @@
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to Rattle Testkit. This discussion is public. Use placeholders for private data.
+        Leave out personal paths, credentials, raw logs, binaries and vulnerability details.
+  - type: textarea
+    id: question
+    attributes:
+      label: What testing problem should Testkit solve?
+      description: Describe the user, the task and why an existing example falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How could someone verify the idea?
+      description: Suggest a small control, a deliberate change and the expected result. Mention any compiler requirements.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: What evidence is available?
+      options:
+        - Question or proposal only
+        - Python or synthetic exercise
+        - Saved report or source review
+        - Live Rattle execution
+        - A combination described above
+    validations:
+      required: true
