@@ -57,3 +57,26 @@ class CommunityLaunch(unittest.TestCase):
             self.assertIn("id: source", template)
             self.assertIn("credentials", template)
         self.assertIn(prefix + "announcements", links("SUPPORT.md"))
+
+    def test_roadmap_entry_points_and_examples(self):
+        for file in ("README.md", "CONTRIBUTING.md", "SUPPORT.md"):
+            self.assertIn("ROADMAP.md", links(file))
+        for link in links("ROADMAP.md"):
+            if link.startswith("https://"):
+                continue
+            path, _, anchor = link.partition("#")
+            target = (ROOT / path).resolve()
+            target.relative_to(ROOT)
+            self.assertTrue(target.is_file(), link)
+            if anchor:
+                titles = re.findall(r"^#+ (.+)$", read(path), re.M)
+                self.assertIn(anchor, [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
+                                       for h in titles], link)
+
+    def test_roadmap_uses_the_same_starter_issues_as_contributors(self):
+        def examples(file):
+            return {url for url in links(file)
+                    if url.startswith(GITHUB + "/issues/") and url.rsplit("/", 1)[1].isdigit()}
+
+        self.assertTrue(examples("ROADMAP.md"))
+        self.assertTrue(examples("ROADMAP.md") <= examples("CONTRIBUTING.md"))

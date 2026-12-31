@@ -1,6 +1,6 @@
 # Keeping first contributions useful
 
-Start with the [open starter queue](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). A useful first task has one observable outcome, a known starting file, a small example and a focused check.
+Use the [public roadmap](../ROADMAP.md) to connect a suggestion to a user need. Start with the [open starter queue](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). A useful first task has one observable outcome, a known starting file, a small example and a focused check.
 
 ## Triage an idea
 
