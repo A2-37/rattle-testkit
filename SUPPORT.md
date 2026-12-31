@@ -5,6 +5,7 @@ Rattle Testkit is an independent community project. Choose the place where someo
 | I want to… | Where to go |
 | --- | --- |
 | Understand a result or get unstuck | [Q&A](https://github.com/karthik1219/rattle-testkit/discussions/categories/q-a) |
+| See current priorities and proposed work | [Public roadmap](ROADMAP.md) |
 | Explore an improvement before building it | [Ideas](https://github.com/karthik1219/rattle-testkit/discussions/categories/ideas) |
 | Share a test, case study or teaching exercise | [Show and tell](https://github.com/karthik1219/rattle-testkit/discussions/categories/show-and-tell) |
 | Follow releases and community news | [Announcements](https://github.com/karthik1219/rattle-testkit/discussions/categories/announcements) |
