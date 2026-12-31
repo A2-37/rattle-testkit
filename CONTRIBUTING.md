@@ -18,7 +18,13 @@ Check the [open good first issues](https://github.com/karthik1219/rattle-testkit
 | Property testing | [Reduce two simultaneous violations](https://github.com/karthik1219/rattle-testkit/issues/82) | An example that keeps both failures during replay |
 
 1. Read the issue and related PRs. Leave a short comment describing your plan to avoid duplicating work. You can also [propose a recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml).
-2. Fork the repository, clone your fork and create a branch.
+2. [Fork the repository](https://github.com/karthik1219/rattle-testkit/fork), clone your fork and create a branch. Replace `YOUR-USERNAME` below with your GitHub username.
+
+   ```sh
+   git clone https://github.com/YOUR-USERNAME/rattle-testkit.git
+   cd rattle-testkit
+   git switch -c my-first-test
+   ```
 3. From the repository root, try the demo and run the suite.
 
 ```sh
@@ -49,6 +55,37 @@ The Linux job also exercises the dashboard in Chrome. With Chrome and a matching
 For live testing, follow the [Linux setup](README.md#reproduce-the-source-build-and-suite).
 Set `RATTLE_DIR` to the inner Rattle directory and run `python3 verify_live.py`.
 Only claim live verification when the integration check passes with zero skips.
+
+## First pull request
+
+For a small change, edit one test or clarify one confusing step. If you prefer hands-on QA, [practice writing a recipe](#practice-writing-a-recipe) first. Pick an example that adds something new before submitting it.
+
+1. Run the focused check from your issue and `python3 check_contributors.py`. Include the number of passes and the expected live skip.
+2. Run `git status --short`. Stage just your intended files with `git add` and their filenames. Check `git diff --cached` and `git diff --cached --check`. Leave local reports, scratch drafts and generated binaries out.
+3. Commit with a short description of the behavior you checked. Push your branch to your fork with `git push -u origin my-first-test`.
+4. Open a pull request to `karthik1219/rattle-testkit` on `main`. Fill in the [PR template](.github/PULL_REQUEST_TEMPLATE.md) and link the issue. For a documentation change, show which instructions you followed.
+5. Review the checks on your PR. To address feedback, make another commit on the same branch and push it. Ask in [Q&A](https://github.com/karthik1219/rattle-testkit/discussions/categories/q-a) if you need help interpreting a result.
+
+## Practice writing a recipe
+
+Use Python 3.8+ from the Testkit root. Try a recorded example first. No compiler, account or network connection is needed after cloning.
+
+```sh
+python3 dashboard.py examples/stack-history/baseline.json examples/stack-history/regression.json examples/stack-history/recovery.json -o history.html
+python3 recipe.py new practice.md --evidence recorded
+python3 recipe.py check practice.md
+```
+
+Open `history.html` and find the case that failed twice in the middle. The first check returns 1 because the draft still contains prompts. Replace the title and prompts in `practice.md`. Explain one control that stayed healthy, which case changed, how it recovered and what this recording cannot establish. Keep the evidence line and five headings. Run the check again, then compare your explanation with the [worked solution](examples/stack-history/recipe.md).
+
+```sh
+python3 recipe.py check practice.md
+python3 recipe.py check examples/stack-history/recipe.md
+```
+
+Both completed outlines should return 0. Unreadable or oversized drafts and occupied output filenames return 2. The optional checker accepts UTF-8 files up to 64 KiB. It checks headings, evidence labels and remaining prompts. It never runs your commands or verifies the claims. Read every line for privacy and accuracy.
+
+For a new example choose `--evidence recorded`, `synthetic`, `"upstream fixture"`, `source-reviewed` or `live`. Keep the evidence label honest. Bring an original, reviewed example to [Show and tell](https://github.com/karthik1219/rattle-testkit/discussions/categories/show-and-tell) or follow the [recipe contribution instructions](#contribute-a-testing-recipe).
 
 ## Before opening a pull request
 
