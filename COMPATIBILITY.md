@@ -14,3 +14,15 @@ python3 compatibility.py compare before.json after.json
 The `rattle-environment/1` snapshot records a SHA-256 digest of `build/rattle`, Bazel version, OS, CPU architecture and known steps advertised by the compiler. Revision, public target, dialect, proof setting and execution mode are your declarations. Only supply public values. The command does not build, check the target exists, attest binary provenance or guarantee a step works.
 
 A complete capture or matching comparison returns 0. Changes return 1. Missing observations or an omitted revision make comparisons inconclusive (2), even when both sides lack the same field. Known changes are still listed. Invalid inputs or an occupied output path also return 2. Keep both snapshots with the relevant test results. Matching fields say nothing about unrecorded flags or actual test outcomes. Existing CI JSON needs no migration.
+
+## Test compiler diagnostics
+
+Use the prepared module after a successful stack run has populated `bazel-bin/library/core/core.rti`.
+
+```sh
+python3 diagnostic_testing.py --workspace "$RATTLE_DIR" --output diagnostics.json
+```
+
+Each of the [20 cases](diagnostic_testing.py) builds a valid control, a broken version and a fresh repair with `rattle mir`. Try `fn a(x: &u8) { *x = 0; }`. Making the reference mutable repairs the write. Syntax, names, types, moves, borrows and integer bounds exercise different failure paths. This step checks MIR generation only. Contracts need a separate proof run.
+
+Exit 0 requires the expected primary message at the example source, a single reported error and successful controls with nonempty artifacts. A different rejection, unexpected acceptance, crash, missing artifact or 30-second timeout is a mismatch (1). Setup or report errors return 2. The JSON contains case IDs and classifications. Review a changed message against the compiler before updating the expectation. Do not paste raw compiler logs in an issue.
