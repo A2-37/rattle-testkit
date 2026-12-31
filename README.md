@@ -26,6 +26,8 @@ python3 rattle_ci.py --workspace "$RATTLE_DIR" --suite examples/suites/complete.
 
 Run from the Testkit root after [preparing the examples](examples/projects/README.md#prepare-a-disposable-workspace). The dashboard is at `$LAB/results/dashboard.html`. For an existing command report, [export one JUnit case per attempt](RATTLE_CI.md#export-a-saved-command-report-to-junit).
 
+**Testing concurrency and recovery?** [Try twelve reliability recipes](docs/community/RELIABILITY.md). Run `python3 reliability_lab.py --demo --output review` and open `review/index.html` for a compiler-free simulation. On a prepared Linux or WSL2 module, use the same dashboard for live Rattle workers, inventory races, bounded watchdogs, controlled failures and endurance profiles.
+
 **Measuring performance?** [Try twelve performance recipes](docs/community/PERFORMANCE.md). Introduce and remove a delay with Python, run five checked inventory workloads with Rattle, or separate compiler actions from proof checks. [Benchmark a command or verified Rattle target](examples/performance/README.md) with separate warmups and measured samples.
 
 ## Choose a starting point

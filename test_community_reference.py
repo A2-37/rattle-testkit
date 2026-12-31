@@ -72,6 +72,17 @@ class CommunityGuide(unittest.TestCase):
         for script in ("action_times.py", "examples/performance/probe.py"):
             self.assertIn(guide.KIT + script, self.html.links)
 
+    def test_reliability_lab_and_live_packages_are_linked(self):
+        text = (guide.HERE / "RELIABILITY.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## ([0-9]+)\. ", text, re.M),
+                         [str(i) for i in range(1, 13)])
+        self.assertIn("#RELIABILITY", self.html.links)
+        self.assertIn("reliability_lab.py --demo", text)
+        self.assertIn("reliability_lab.py --driver-root", text)
+        for name in ("workers", "reservations", "recovery", "waitgraph", "soak", "permits"):
+            self.assertIn(name, text)
+            self.assertTrue((guide.ROOT / "examples" / name / "BUILD.bazel").is_file())
+
     def test_page_is_current(self):
         self.assertIn("Source digest " + guide.digest(), self.page,
                       "Run docs/community/build_guide.py after changing the guide")

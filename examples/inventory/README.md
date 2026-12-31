@@ -19,7 +19,7 @@ A shop lets customers reserve at most twelve units per line. An empty, oversized
 | INV-07 · Repeat a selected order | Seeded test | `seeded_sale` | A decimal seed modulo 256 selects the quantity against stock 20 |
 | INV-08 · Subtract only available stock | Contract verification | `accepts` and `deduct` | Acceptance implies sufficient stock. Deduction requires it and returns the exact difference |
 
-The balance test widens the addition to 16 bits so even a wrong byte result plus the quantity fits. The contract protects subtraction. It permits a stricter shop policy, which is why the twelve-unit requirement also needs a test. These checks cover a pure function for a single order line. Concurrent reservations, persistence and payments are outside the example.
+The balance test widens the addition to 16 bits so even a wrong byte result plus the quantity fits. The contract protects subtraction. It permits a stricter shop policy, which is why the twelve-unit requirement also needs a test. These checks cover a pure function for a single order line. Try the [concurrent shop](../reservations/README.md) for shared stock and the [recovery lab](../recovery/README.md) for retries. Persistence and payments remain outside these examples.
 
 ## Run the complete investigation
 

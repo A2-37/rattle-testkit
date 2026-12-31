@@ -8,6 +8,7 @@ from testkit import deadline, publish_text
 
 
 MODES = ("atomic", "stale", "duplicate", "deduplicate", "lost-count")
+LAB = ("atomic", "stale", "atomic", "duplicate", "deduplicate", "lost-count", "atomic")
 EXPECTED = {
     "atomic": [],
     "stale": ["oversold", "balance"],
@@ -17,17 +18,17 @@ EXPECTED = {
 }
 
 
-def violations(grants, remaining, counter, keys):
+def violations(accepted, distinct, remaining, counter, keys):
     problems = []
-    if len(grants) > 10:
+    if accepted > 10:
         problems.append("oversold")
-    if len(grants) + remaining != 10:
+    if accepted + remaining != 10:
         problems.append("balance")
-    if len(set(grants)) != len(grants):
+    if distinct != accepted:
         problems.append("duplicate")
-    if len(grants) < min(10, keys):
+    if accepted < min(10, keys):
         problems.append("undersold")
-    if counter != len(grants):
+    if counter != accepted:
         problems.append("counter")
     return problems
 
@@ -53,7 +54,7 @@ def audit(raw, workers, mode, elapsed):
             grants.append(key)
             totals[worker] += 1
         times.append(ns)
-    problems = violations(grants, remaining, counter, keys)
+    problems = violations(len(grants), len(set(grants)), remaining, counter, keys)
     return dict(accepted=len(grants), rejected=100 - len(grants), remaining=remaining,
                 sold_counter=counter, distinct=len(set(grants)), by_worker=totals,
                 violations=problems, latency=latency(times) if not problems and min(times) else None)
@@ -85,8 +86,7 @@ def main(argv=None):
     parser.add_argument("--json-report", type=Path, required=True)
     args = parser.parse_args(argv)
     lab = args.scenario == "lab"
-    scenarios = ("atomic", "stale", "atomic", "duplicate", "deduplicate",
-                 "lost-count", "atomic") if lab else (args.scenario,)
+    scenarios = LAB if lab else (args.scenario,)
     try:
         integer(args.workers, 2 if lab else 1, 100)
         if args.timeout > 300 or args.json_report.exists() or args.json_report.is_symlink():

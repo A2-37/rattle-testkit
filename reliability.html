@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Reliability review · Rattle Testkit</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}
+body{margin:0;background:#eff4f4;color:#18323a;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f39;color:white;padding:32px 0 56px}
+main,header>div,footer{max-width:1120px;margin:auto;width:92%}
+.brand,small{font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.brand{display:flex;align-items:center;gap:12px;color:#a5f1d8}
+.brand::before{content:"";width:14px;height:14px;box-shadow:inset 0 0 0 3px #102f39;border:3px solid #a5f1d8;background:#a5f1d8;border-radius:5px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.04em;line-height:1.2;margin-top:16px}
+h2{font-size:26px;line-height:1.25;letter-spacing:-.025em;margin-top:4px}
+h3{font-size:16px}p{color:#425d67;max-width:85ch}header p{color:#def0f1}
+nav,.steps{display:flex;gap:8px;flex-wrap:wrap}
+a{color:#09664e;font-weight:600;text-underline-offset:4px}
+nav a{color:white;border:1px solid #64858d;text-decoration:none;padding:7px 12px;border-radius:7px;font-size:14px}
+nav a:hover,nav a:focus{background:#fff;color:#10343a}
+main{margin-top:-32px}
+section{background:#fff;border:1px solid #d1dfe1;border-radius:16px;margin-bottom:21px;min-width:0;padding:clamp(16px,3.3vw,32px)}
+section:target{border-color:#14836f}
+small{color:#247365}
+.metrics,.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin:18px 0}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr))}
+.metric,figure{padding:14px;border-radius:10px;background:#f0f7f6;color:#456269;font-size:14px;margin:0;min-width:0}
+.metric b{display:block;color:#103742;font-size:22px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.scroll{overflow:auto;margin:16px 0;max-height:460px}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}
+th,td{text-align:right;padding:11px 12px;border-bottom:1px solid #e0e9ea}
+th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#edf2f4;color:#3b5866;z-index:1}
+tbody tr:hover{background:#f9fbfa}
+.good,.warn,.neutral{display:inline-block;font-size:13px;font-weight:650;border-radius:6px;padding:3px 9px}
+.good{color:#095f45;background:#def4e8}.warn{color:#8f391f;background:#ffebdf}.neutral{color:#394d80;background:#e8eefc}
+code{display:block;background:#f0f7f6;padding:15px;overflow-wrap:anywhere}details{margin:14px 0}summary{cursor:pointer;color:#19695c;font-weight:600}summary:focus-visible,a:focus-visible,.scroll:focus-visible{outline:3px solid #d1972b;outline-offset:2px}
+.bar{min-width:100px;width:19%}.bar span{display:block;border-radius:2px;background:#118473;height:10px}
+.steps span{padding:5px 9px;background:#f1f4fa;border-radius:5px;color:#384c69;font-size:13px}
+.steps{margin:10px 0 14px;align-items:center}
+svg{display:block;width:100%;height:100px;margin:12px 0 4px;background:linear-gradient(#d7e9e6 1px,transparent 1px) 0 0/100% 33%}
+figcaption{font-weight:650;color:#19393c}
+footer{padding-bottom:35px;font-size:14px;color:#45616a}
+@media(max-width:540px){body{font-size:14px}main,header>div,footer{width:94%}.metrics{grid-template-columns:1fr 1fr}.metric b{font-size:18px}.metric{padding:10px}td,th{padding:9px 8px}}
+@media print{body{background:white}nav,details{display:none}.scroll{overflow:visible;max-height:none}section,header{break-inside:avoid}table{font-size:10px}}
+</style>
+</head>
+<body>
+<header id="top"><div><div class="brand">Rattle Testkit &nbsp; / &nbsp; $source</div>
+<h1>Reliability review</h1>
+<p>$context</p><nav aria-label="Jump to a report">$links</nav></div></header>
+<main>$panels</main>
+<footer><a href="#top">Back to reports</a> &nbsp; · &nbsp; Generated offline. N/A means unavailable. A passing run covers the exercised inputs and schedules only.</footer>
+</body></html>

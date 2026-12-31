@@ -5,6 +5,9 @@ Start with the earliest place where the observation differed from your expectati
 | Symptom | Check first | Action |
 | --- | --- | --- |
 | WSL cannot find the workspace | Is this the inner directory containing `MODULE.bazel`? | Follow the [WSL setup checks](../../examples/inventory/SETUP.md). Run from the Linux shell. Use Linux paths. The starter preparation script instead takes the outer Git clone. |
+| A worker stalls | Check progress counters and active wait edges | [Try the slow owner and opposing locks](RELIABILITY.md) before calling a timeout a deadlock |
+| A retry deducts twice | Check the balance immediately after the lost reply | [Replay the same key](RELIABILITY.md) and compare the second balance |
+| Worker rates change sharply | Check process startup, trial count, input and background work | [Use matched cohorts](RELIABILITY.md) and retain every observation |
 | A performance result is inconclusive | Check sample count, tail requirements and variability on both sides | [Repeat the control experiment](PERFORMANCE.md) under comparable conditions |
 | No compiler or proof timings appear | Check the label, build success, cache and event settings | [Inspect the selected actions](PERFORMANCE.md). Missing times cannot support a speed claim. |
 | A command hangs | Check which process is blocked | Set a [process deadline](../../README.md#bound-a-hung-command). Check separate Bazel test and case verdicts. |

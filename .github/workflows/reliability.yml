@@ -1,0 +1,32 @@
+name: Reliability smoke
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '41 7 * * 4'
+permissions:
+  contents: read
+jobs:
+  simulation:
+    name: Python reliability exercise and offline dashboard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run the 30-second synthetic collector and review all five formats
+        run: |
+          python3 reliability_lab.py --demo --timed-smoke --output results
+          python3 .github/checks/browser.py results/index.html --reliability
+          echo 'Python simulation passed. The workload and faults were synthetic. No live Rattle claim.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the labeled offline dashboard
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: reliability-simulation
+          path: results/index.html
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true

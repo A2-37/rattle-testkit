@@ -67,6 +67,8 @@ The [Rattle driver](stockload/src/main.rt) varies stock between 6 and 20, cycles
 
 Use only the trusted driver. Its single output line contains the requested count and positive elapsed nanoseconds. Failed stages have no performance summary and stop the profile. A missing or invalid response exits 2. Only consider a profile complete when every stage succeeds. These are sequential workloads on a pure library. They cannot establish concurrent capacity, service latency or a long-running process's memory behavior.
 
+For concurrent workloads and stability over time, run the [reliability exercise](../../docs/community/RELIABILITY.md).
+
 ## Measure CPU and peak resident memory
 
 Add `--resources` to a custom command or the inventory driver. Linux and WSL2 with `wait4` record per-child user and system CPU seconds and peak resident set size (KiB). Other hosts explicitly report unavailable and still measure time. The instrumentation setting is part of compatibility.
