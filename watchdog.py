@@ -100,7 +100,7 @@ def watch(command, idle, worker_limit, timeout):
                     if len(pending) > 64 or (pending and code == 0):
                         raise ValueError("invalid event")
                     for line in lines:
-                        state.record(line, now)
+                        state.record(line[:-1] if line.endswith(b"\r") else line, now)
                     status = state.outcome(now, code, idle, worker_limit, timeout)
                     if status:
                         break

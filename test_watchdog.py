@@ -70,6 +70,12 @@ class Watchdog(unittest.TestCase):
         self.assertEqual(result["status"], "pass")
         self.assertNotIn(Path(sys.executable).name, json.dumps(result))
 
+    def test_windows_event_boundaries(self):
+        data = b"progress 0 1\r\nprogress 1 1\r\ndone 0\r\ndone 1\r\n"
+        cmd = f"import sys; sys.stdout.buffer.write({data!r})"
+        result = watch([sys.executable, "-c", cmd], 10, 10, 10)
+        self.assertEqual(result["status"], "pass")
+
     def test_closed_worker_cannot_progress(self):
         self.state.record(b"done 1", 1)
         with self.assertRaises(ValueError):
