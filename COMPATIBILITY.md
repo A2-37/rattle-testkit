@@ -26,3 +26,15 @@ python3 diagnostic_testing.py --workspace "$RATTLE_DIR" --output diagnostics.jso
 Each of the [20 cases](diagnostic_testing.py) builds a valid control, a broken version and a fresh repair with `rattle mir`. Try `fn a(x: &u8) { *x = 0; }`. Making the reference mutable repairs the write. Syntax, names, types, moves, borrows and integer bounds exercise different failure paths. This step checks MIR generation only. Contracts need a separate proof run.
 
 Exit 0 requires the expected primary message at the example source, a single reported error and successful controls with nonempty artifacts. A different rejection, unexpected acceptance, crash, missing artifact or 30-second timeout is a mismatch (1). Setup or report errors return 2. The JSON contains case IDs and classifications. Review a changed message against the compiler before updating the expectation. Do not paste raw compiler logs in an issue.
+
+## Check proof regressions
+
+Use a trusted disposable module. The lab creates new temporary packages in it, invokes Bazel on those packages and removes only its temporary sources. Bazel can retain generated outputs. The existing compiler is required.
+
+```sh
+python3 proof_regression.py --workspace "$RATTLE_DIR" --output proofs.json
+```
+
+Review the [12 scenarios](proof_regression.py). The control divides by ten. Changing only the implementation to divide by eleven should leave a returns goal. Changing the specification too, or weakening it to a tautology, can let the proof through. The independent tests still require ten items per box. Check that 9 passes, 10 and 255 fail, then all three pass after repair. The examples for restricted domains and arithmetic bounds omit the packing tests because their inputs or requirements differ.
+
+Acceptance requires fresh theorem and typing actions plus a successful target. An expected rejection requires a local, current action diagnostic naming the function, source and intended obligation. A rejection describes this tactic on this program. It cannot establish that a proposition is false. Missing or cached actions, timeouts, unexpected acceptances and resource limits cannot satisfy the expectation. A matched sequence exits 0, a mismatch exits 1 and invalid setup or input exits 2. Each Bazel invocation has a 20-minute limit.
