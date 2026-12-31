@@ -104,7 +104,7 @@ Run `profile load` and open `load.html` under `$LAB`. At 1,000 orders inspect th
 
 ## 7. Stress testing
 
-Run `profile stress`. Step from 1,000 through 10,000 to 100,000 orders. If cost per order climbs, repeat the same stages on a quiet machine. Investigate excess work or allocations before raising any budget. These are bounded sequential batches. They do not measure concurrent users or find a server's breaking point.
+Run `profile stress`. Step from 1,000 through 10,000 to 100,000 orders. If cost per order climbs, repeat the same stages on a quiet machine. Investigate excess work or allocations before raising any budget. For multiple workers in one process use the [reliability lab](RELIABILITY.md). These are bounded sequential batches. They do not measure concurrent users or find a server's breaking point.
 
 ## 8. Spike testing
 

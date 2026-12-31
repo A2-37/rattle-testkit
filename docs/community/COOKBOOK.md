@@ -4,6 +4,11 @@ Choose a question, then check the expected observation before running the exampl
 
 | How do I… | Start here | What to look for | Evidence |
 | --- | --- | --- | --- |
+| Test concurrency and contention | [Synchronized Rattle threads](RELIABILITY.md) | Check work ownership across worker counts | Live · Rattle |
+| Reproduce a logical race | [Reservation control, defect and repair](RELIABILITY.md) | Ten items cannot satisfy 100 customers | Python simulation or live Rattle |
+| Identify a circular wait | [Progress and deadlock evidence](RELIABILITY.md) | A deadline alone cannot establish a cycle | Python simulation or live Rattle |
+| Test a retry after a lost reply | [Reliability and fault injection](RELIABILITY.md) | One commit survives duplicate delivery | Python simulation or live Rattle |
+| Check resource exhaustion and endurance | [Bounded permits and persistent workers](RELIABILITY.md) | Compare exact capacity and progress over time | Live · Rattle |
 | Detect a performance regression | [Python timing and memory lab](PERFORMANCE.md) | Warm up, inject a delay, remove it and check variability | Python · offline |
 | Measure end-to-end test time | [Benchmark a verified Bazel target](PERFORMANCE.md) | Compare two batches on the same host | Live · Rattle |
 | Try microbenchmarking, load, stress, spike, endurance and volume tests | [Checked inventory batches](PERFORMANCE.md) | Measure a loop separately from process startup | Live · Rattle |
