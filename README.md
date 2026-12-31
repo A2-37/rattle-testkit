@@ -8,7 +8,7 @@ Use Testkit to check your development environment, run Bazel tests repeatedly an
 
 Open `docs/community/index.html` locally for a searchable offline guide and an interactive regression exercise. No compiler or local server is required.
 
-**Contributions welcome.** [Pick a first task](CONTRIBUTING.md#start-here) or [propose a testing recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). You can contribute with Python alone.
+**Contributions welcome.** [Browse open starter issues](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), [pick a first task](CONTRIBUTING.md#start-here) or [propose a testing recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). You can contribute with Python alone.
 
 **New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
 
