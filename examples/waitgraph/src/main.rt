@@ -1,0 +1,52 @@
+// Always run under the bounded parent watchdog.
+use std::io::{self, Write};
+use std::sync::{Barrier, Mutex};
+use std::thread;
+use std::time::Duration;
+
+#[unconfined]
+fn main() {
+    let mode: usize = std::env::args().nth(1).unwrap().parse().unwrap();
+    assert!(mode <= 4);
+    let left = &Mutex::new(());
+    let right = &Mutex::new(());
+    let output = &Mutex::new(());
+    let gate = &Barrier::new(2);
+    thread::scope(|scope| {
+        for worker in 0usize..2 {
+            scope.spawn(move || {
+                let other = if worker == 0 { 1 } else { 0 };
+                let first = if worker == 0 { left } else { right };
+                let second = if worker == 0 { right } else { left };
+                let held = first.lock();
+                let lock = output.lock();
+                println!("progress {worker} 1");
+                io::stdout().flush().unwrap();
+                drop(lock);
+                gate.wait();
+                if mode == 1 || (mode == 2 && worker == 0) {
+                    let lock = output.lock();
+                    println!("wait {worker} {other}");
+                    io::stdout().flush().unwrap();
+                    drop(lock);
+                    let next = second.lock();
+                    drop(next);
+                } else if mode == 2 || mode == 3 {
+                    thread::sleep(Duration::from_secs(10));
+                }
+                drop(held);
+                let lock = output.lock();
+                if mode == 2 && worker == 0 {
+                    println!("resume {worker}");
+                }
+                if mode == 4 && worker == 0 {
+                    println!("fail {worker}");
+                } else {
+                    println!("done {worker}");
+                }
+                io::stdout().flush().unwrap();
+                drop(lock);
+            });
+        }
+    });
+}
