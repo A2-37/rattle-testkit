@@ -38,3 +38,15 @@ python3 proof_regression.py --workspace "$RATTLE_DIR" --output proofs.json
 Review the [12 scenarios](proof_regression.py). The control divides by ten. Changing only the implementation to divide by eleven should leave a returns goal. Changing the specification too, or weakening it to a tautology, can let the proof through. The independent tests still require ten items per box. Check that 9 passes, 10 and 255 fail, then all three pass after repair. The examples for restricted domains and arithmetic bounds omit the packing tests because their inputs or requirements differ.
 
 Acceptance requires fresh theorem and typing actions plus a successful target. An expected rejection requires a local, current action diagnostic naming the function, source and intended obligation. A rejection describes this tactic on this program. It cannot establish that a proposition is false. Missing or cached actions, timeouts, unexpected acceptances and resource limits cannot satisfy the expectation. A matched sequence exits 0, a mismatch exits 1 and invalid setup or input exits 2. Each Bazel invocation has a 20-minute limit.
+
+## Compare execution modes
+
+```sh
+python3 differential.py --workspace "$RATTLE_DIR" --output modes.json
+python3 differential.py --workspace "$RATTLE_DIR" --mutant --output defect.json
+python3 differential.py --workspace "$RATTLE_DIR" --output restored.json
+```
+
+The [five small programs](differential.py) cover packing, stock changes, sorting two values, counting bytes and summing an array. For each program the upstream `program_test` rule checks the same numeric stdout and child exit status in the MIR interpreter, default native build, baseline generator, whole-program O3 and per-crate O3. Builds explicitly use `proved = False`. Use the separate proof lab for verification.
+
+A successful comparison (0) requires fresh tests, matching summaries and the expected status in the correct test log. The middle command intentionally exits 1. All five modes return 23 for 255 items divided by eleven, while the independent model still expects 25. Even unanimous agreement can be wrong. Inspect individual rows for mismatches, timeouts and missing evidence. Missing upstream test rules show as unsupported. Invalid setup or report errors return 2.
