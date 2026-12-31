@@ -1,0 +1,45 @@
+// Four long-lived, paced workers. Keep each worker's cumulative progress visible.
+use std::io::{self, Write};
+use std::sync::{Barrier, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+#[unconfined]
+fn main() {
+    let seconds: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
+    assert!(seconds > 0 && seconds <= 7200);
+    let gate = &Barrier::new(4);
+    let output = &Mutex::new(());
+    thread::scope(|scope| {
+        for worker in 0..4 {
+            scope.spawn(move || {
+                gate.wait();
+                let start = Instant::now();
+                let mut done = 0usize;
+                let mut errors = 0usize;
+                let mut tick = 0u64;
+                loop {
+                    for i in 0usize..1000 {
+                        let units = (i % 16) as u8;
+                        let left = inventory::remaining(20, units);
+                        let expected = if units > 12 { 20 } else { 20u8.checked_sub(units).unwrap() };
+                        if left != expected {
+                            errors = errors.checked_add(1).unwrap();
+                        }
+                    }
+                    done = done.checked_add(1000).unwrap();
+                    let now = start.elapsed().as_secs();
+                    if now > tick {
+                        let lock = output.lock();
+                        println!("{worker} {now} {done} {errors}");
+                        io::stdout().flush().unwrap();
+                        drop(lock);
+                        tick = now;
+                        if now >= seconds { break; }
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
+            });
+        }
+    });
+}
