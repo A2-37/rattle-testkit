@@ -83,6 +83,16 @@ class CommunityGuide(unittest.TestCase):
             self.assertIn(name, text)
             self.assertTrue((guide.ROOT / "examples" / name / "BUILD.bazel").is_file())
 
+    def test_compiler_recipes_and_tools(self):
+        source = (guide.HERE / "COMPATIBILITY.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## ([0-9]+)\. ", source, re.M),
+                         [str(i) for i in range(1, 13)])
+        self.assertIn("#COMPATIBILITY", self.html.links)
+        self.assertIn("compatibility_lab.py --demo", source)
+        self.assertIn("compatibility_lab.py --workspace", source)
+        for script in ("diagnostic_testing", "proof_regression", "differential", "metamorphic"):
+            self.assertIn(guide.KIT + script + ".py", self.html.links)
+
     def test_page_is_current(self):
         self.assertIn("Source digest " + guide.digest(), self.page,
                       "Run docs/community/build_guide.py after changing the guide")

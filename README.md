@@ -30,6 +30,8 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 
 **Testing concurrency and recovery?** [Try twelve reliability recipes](docs/community/RELIABILITY.md). Run `python3 reliability_lab.py --demo --output review` and open `review/index.html` for a compiler-free simulation. On a prepared Linux or WSL2 module, use the same dashboard for live Rattle workers, inventory races, bounded watchdogs, controlled failures and endurance profiles.
 
+**Checking a compiler change?** [Try twelve compiler recipes](docs/community/COMPATIBILITY.md). Run `python3 compatibility_lab.py --demo --output tour` and open `tour/index.html` for a synthetic exercise. With an existing build, [check diagnostic errors, proofs, native execution and related inputs](COMPATIBILITY.md).
+
 **Measuring performance?** [Try twelve performance recipes](docs/community/PERFORMANCE.md). Introduce and remove a delay with Python, run five checked inventory workloads with Rattle, or separate compiler actions from proof checks. [Benchmark a command or verified Rattle target](examples/performance/README.md) with separate warmups and measured samples.
 
 ## Choose a starting point
@@ -330,14 +332,7 @@ the reporting pipeline without claiming a defect in Rattle.
 
 ## Help expand test coverage
 
-Testkit uses one reporting workflow for local testing and CI. These are proposed extensions. They are not available as automated checks yet.
-
-| Area | What a new check should tell you |
-| --- | --- |
-| Compatibility | Did a new Rattle revision change a required tool, target or report format? |
-| Proof regressions | Did a previously accepted example stop proving, or did a deliberately invalid example start passing? |
-
-To [propose a check](CONTRIBUTING.md), include a small example and describe how to distinguish a regression from a setup or build failure.
+[Choose a first contribution](CONTRIBUTING.md#start-here) or [submit a recipe idea](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). Try an offline exercise on a new platform, add a missing diagnostic case, or use the [recipe template](docs/community/RECIPE.md) to teach a control, defect and repair. Label synthetic and live evidence separately. Keep paths, private logs and binaries out of reports.
 
 ## Test the toolkit
 

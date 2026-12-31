@@ -5,6 +5,9 @@ Start with the earliest place where the observation differed from your expectati
 | Symptom | Check first | Action |
 | --- | --- | --- |
 | WSL cannot find the workspace | Is this the inner directory containing `MODULE.bazel`? | Follow the [WSL setup checks](../../examples/inventory/SETUP.md). Run from the Linux shell. Use Linux paths. The starter preparation script instead takes the outer Git clone. |
+| A proof passes but a requirement fails | Compare the original requirement with the new postcondition | [Check the packing boundaries](COMPATIBILITY.md) |
+| All compiler modes give the same wrong answer | Check the independent model and mutation setting | [Repeat without the deliberate defect](COMPATIBILITY.md) |
+| Compiler evidence is missing | Check the core interface, action freshness, digest and complete set of files | [Run a fresh collection](COMPATIBILITY.md) in a disposable module |
 | A worker stalls | Check progress counters and active wait edges | [Try the slow owner and opposing locks](RELIABILITY.md) before calling a timeout a deadlock |
 | A retry deducts twice | Check the balance immediately after the lost reply | [Replay the same key](RELIABILITY.md) and compare the second balance |
 | Worker rates change sharply | Check process startup, trial count, input and background work | [Use matched cohorts](RELIABILITY.md) and retain every observation |

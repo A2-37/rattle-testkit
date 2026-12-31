@@ -1,0 +1,30 @@
+name: Compiler reference smoke
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    name: Synthetic compiler reports and offline dashboard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check the synthetic packing exercise in Chrome
+        run: |
+          python3 compatibility_lab.py --demo --output review
+          python3 .github/checks/browser.py review/index.html --compiler
+          echo 'Synthetic compiler exercise passed. No live Rattle execution.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the synthetic dashboard
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: compiler-simulation
+          path: review/index.html
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
