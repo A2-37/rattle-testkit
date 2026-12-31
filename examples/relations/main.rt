@@ -1,0 +1,22 @@
+// Keep each input and output in the byte domain.
+#[unconfined]
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let a: u8 = args.next().unwrap().parse().unwrap();
+    let b: u8 = args.next().unwrap().parse().unwrap();
+    let (low, high) = if a <= b { (a, b) } else { (b, a) };
+    let left = if b > a { a } else { a - b };
+    let boxes = a / 10;
+    let mut pair = [a, b];
+    pair.reverse();
+    let first = pair[0];
+    let second = pair[1];
+    let half = a / 2;
+    let shifted = a >> 1;
+    let mut stack = Vec::new();
+    stack.push(a);
+    stack.push(b);
+    let removed = stack.pop().unwrap();
+    let original = stack.pop().unwrap();
+    println!("{low} {high} {left} {boxes} {first} {second} {half} {shifted} {removed} {original}");
+}
