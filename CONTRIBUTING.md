@@ -7,11 +7,17 @@ No Rattle installation is needed for local checks.
 
 Choose a small change and include an example of how you checked it. No assigned issue is required.
 
-- **QA** — Try the [recorded stack exercise](README.md#find-the-failing-case) from a clean checkout. Add a troubleshooting note for a confusing step with the command, expected result and recovery.
-- **Python** — Add a focused test in `test_compatibility.py` for an unsupported CPU or unavailable Bazel probe. Check that the comparison reports missing evidence.
-- **Documentation** — Use the [recipe template](docs/community/RECIPE.md) to explain a boundary case with a passing control, a deliberate failure and a repair. Label offline examples clearly.
+Check the [open good first issues](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) for current availability. These examples show what a small contribution looks like. If one has closed, use the linked work as a reference.
 
-1. Browse [good first issues](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or [propose a recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). Comment on an existing issue to coordinate.
+| Your interest | Example task | What to show |
+| --- | --- | --- |
+| Python | [Unknown CPU in a compiler snapshot](https://github.com/karthik1219/rattle-testkit/issues/78) | A focused test for missing evidence |
+| Manual QA | [Keyboard access to the failure filter](https://github.com/karthik1219/rattle-testkit/issues/79) | Browser, steps and visible rows |
+| Concurrency | [A waiting worker fails](https://github.com/karthik1219/rattle-testkit/issues/80) | A deterministic watchdog state transition |
+| Documentation | [Recover from an occupied output folder](https://github.com/karthik1219/rattle-testkit/issues/81) | A verified troubleshooting entry and updated offline guide |
+| Property testing | [Reduce two simultaneous violations](https://github.com/karthik1219/rattle-testkit/issues/82) | An example that keeps both failures during replay |
+
+1. Read the issue and related PRs. Leave a short comment describing your plan to avoid duplicating work. You can also [propose a recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml).
 2. Fork the repository, clone your fork and create a branch.
 3. From the repository root, try the demo and run the suite.
 

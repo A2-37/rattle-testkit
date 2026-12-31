@@ -1,0 +1,45 @@
+"""Offline checks for the public contribution paths."""
+from pathlib import Path
+import re
+import unittest
+from urllib.parse import parse_qs, urlsplit
+
+ROOT = Path(__file__).resolve().parent
+GITHUB = "https://github.com/karthik1219/rattle-testkit"
+
+
+def read(file):
+    return (ROOT / file).read_text(encoding="utf-8")
+
+
+def links(file):
+    return re.findall(r"\]\(([^)]+)\)", read(file))
+
+
+class CommunityLaunch(unittest.TestCase):
+    def test_starter_search_limits_results_to_open_issues(self):
+        for file in ("README.md", "CONTRIBUTING.md", "docs/TRIAGE.md"):
+            queries = [parse_qs(urlsplit(url).query).get("q", [""])[0]
+                       for url in links(file) if url.startswith(GITHUB + "/issues?")]
+            self.assertTrue(any(all(term in query.split() for term in ("is:issue", "is:open"))
+                                and 'label:"good first issue"' in query for query in queries), file)
+
+    def test_linked_issue_forms_exist(self):
+        forms = set()
+        for file in ("README.md", "SUPPORT.md", "CONTRIBUTING.md"):
+            for url in links(file):
+                if url.startswith(GITHUB + "/issues/new?"):
+                    name, = parse_qs(urlsplit(url).query)["template"]
+                    self.assertEqual(Path(name).name, name)
+                    self.assertTrue((ROOT / ".github/ISSUE_TEMPLATE" / name).is_file())
+                    forms.add(name)
+        self.assertTrue({"bug-report.yml", "intermittent-failure.yml", "testing-recipe.yml"} <= forms)
+
+    def test_issue_inputs_have_distinct_identifiers(self):
+        for path in (ROOT / ".github/ISSUE_TEMPLATE").glob("*.yml"):
+            if path.name == "config.yml":
+                continue
+            source = path.read_text(encoding="utf-8")
+            ids = re.findall(r"^ +id: (\S+)$", source, re.M)
+            self.assertEqual(len(ids), len(set(ids)), path.name)
+            self.assertGreater(len(ids), 0, path.name)

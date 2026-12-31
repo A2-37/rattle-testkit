@@ -11,7 +11,7 @@ Thanks for using rattle-testkit. This guide explains where to look for help and 
 
 ## Opening an issue
 
-If you still need help, open an issue and include:
+Use the [reproducible bug form](https://github.com/karthik1219/rattle-testkit/issues/new?template=bug-report.yml) for consistent failures or the [intermittent failure form](https://github.com/karthik1219/rattle-testkit/issues/new?template=intermittent-failure.yml) for mixed results. Include the following details.
 
 - Your operating system and Python version, from `python3 --version` or `py --version` on Windows.
 - The rattle-testkit version or commit you are using.
