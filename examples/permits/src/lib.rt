@@ -1,0 +1,31 @@
+// A tiny pool with three independent work slots. No host resources are consumed.
+pub fn acquire(free: u8) -> Option<u8> {
+    if free == 0 || free > 3 { None } else { Some(free - 1) }
+}
+
+pub fn release(free: u8) -> Option<u8> {
+    if free >= 3 { None } else { Some(free + 1) }
+}
+
+#[test]
+fn exhaust() {
+    let mut free = 3u8;
+    for _ in 0..3 {
+        free = acquire(free).unwrap();
+    }
+    assert!(free == 0);
+    assert!(acquire(free).is_none());
+}
+
+#[test]
+fn recover() {
+    let free = release(0).unwrap();
+    assert!(free == 1);
+    assert!(acquire(free).unwrap() == 0);
+}
+
+#[test]
+fn reject_over_release() {
+    assert!(release(3).is_none());
+    assert!(acquire(4).is_none());
+}

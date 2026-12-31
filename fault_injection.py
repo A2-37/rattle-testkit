@@ -12,6 +12,7 @@ PLANS = ("control", "delay", "offline", "invalid", "duplicate",
 EVENTS = ("committed", "replayed", "rejected", "unavailable", "late",
           "retryable", "interrupted", "ack_lost")
 SUCCESS = ("committed", "recovered", "deduplicated")
+MATCHED = (*SUCCESS, "unavailable", "rejected", "budget_exhausted", "commit_unconfirmed")
 
 
 def expected(plan, budget):
@@ -75,7 +76,7 @@ def trial(driver, plan, budget, timeout):
     if status == "completed":
         events = decode(raw, elapsed)
         status = evaluate(plan, budget, events)
-    matched = status in (*SUCCESS, "unavailable", "rejected", "budget_exhausted", "commit_unconfirmed")
+    matched = status in MATCHED
     return dict(scenario=plan, status=status, matched=matched, events=events,
                 elapsed_ns=elapsed, exit_code=code)
 

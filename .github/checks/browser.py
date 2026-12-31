@@ -68,7 +68,25 @@ GUIDE_CHECK = """
 """
 
 
-def check(page):
+def check_reliability(base):
+    for width in (1024, 375):
+        webdriver(base + "/window/rect", {"width": width, "height": 800})
+        values = webdriver(base + "/execute/sync", {"args": [], "script": """
+            const links = Array.from(document.querySelectorAll('nav a'));
+            const targets = links.every(a => document.querySelector(a.hash));
+            const detail = document.querySelector('details');
+            if (!detail.open) detail.querySelector('summary').click();
+            return [document.querySelector('.brand').textContent.includes('Simulation'),
+                    links.length, targets, detail.open,
+                    document.querySelectorAll('figure').length,
+                    document.documentElement.scrollWidth <= innerWidth];
+        """})
+        if values != [True, 5, True, True, 3, True]:
+            raise RuntimeError(f"Unexpected reliability report at {width}px: {values}")
+        print(f"Reliability report passed at {width}px")
+
+
+def check(page, reliability=False):
     for _ in range(50):
         try:
             webdriver("/status")
@@ -80,6 +98,8 @@ def check(page):
     base = "/session/" + session["sessionId"]
     try:
         webdriver(base + "/url", {"url": page.resolve().as_uri()})
+        if reliability:
+            return check_reliability(base)
         for width in (1024, 375):
             webdriver(base + "/window/rect", {"width": width, "height": 800})
             values = webdriver(base + "/execute/sync", {"args": [], "script": """
@@ -111,7 +131,7 @@ def check(page):
 if __name__ == "__main__":
     driver = subprocess.Popen(["chromedriver", "--port=9515"])
     try:
-        check(Path(sys.argv[1]))
+        check(Path(sys.argv[1]), "--reliability" in sys.argv[2:])
     finally:
         driver.terminate()
         driver.wait(timeout=10)

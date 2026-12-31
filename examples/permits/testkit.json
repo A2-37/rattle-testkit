@@ -1,0 +1,5 @@
+{
+  "case_id": "permits-v1",
+  "target": "//examples/permits:permits_test",
+  "case_names": ["permits::exhaust", "permits::recover", "permits::reject_over_release"]
+}
