@@ -50,3 +50,18 @@ python3 differential.py --workspace "$RATTLE_DIR" --output restored.json
 The [five small programs](differential.py) cover packing, stock changes, sorting two values, counting bytes and summing an array. For each program the upstream `program_test` rule checks the same numeric stdout and child exit status in the MIR interpreter, default native build, baseline generator, whole-program O3 and per-crate O3. Builds explicitly use `proved = False`. Use the separate proof lab for verification.
 
 A successful comparison (0) requires fresh tests, matching summaries and the expected status in the correct test log. The middle command intentionally exits 1. All five modes return 23 for 255 items divided by eleven, while the independent model still expects 25. Even unanimous agreement can be wrong. Inspect individual rows for mismatches, timeouts and missing evidence. Missing upstream test rules show as unsupported. Invalid setup or report errors return 2.
+
+## Shrink failures across related inputs
+
+```sh
+python3 metamorphic.py --workspace "$RATTLE_DIR" --seed 42 --count 32 --output clean.json
+python3 metamorphic.py --workspace "$RATTLE_DIR" --seed 42 --mutant packing --output broken.json
+python3 metamorphic.py --workspace "$RATTLE_DIR" --mutant packing --replay 0 0 --output replay.json
+python3 metamorphic.py --workspace "$RATTLE_DIR" --replay 0 0 --output repaired.json
+```
+
+This [unproved Rattle driver](examples/relations/main.rt) is built in a temporary package. Test sorting twice, stock after a rejected order, ten additional items, reversing twice, division versus shifting and pushing then popping. Each relation can hold even for an incorrect implementation. Keep independent expected results too.
+
+Supply a 32-bit unsigned seed and 1–256 pairs, or replay one pair with `0 ≤ A ≤ 245` and `0 ≤ B ≤ 255`. The bound leaves room for the extra ten. An intentional violation exits 1. Try `--mutant inventory` with `--replay 1 0` too. Drop the mutant to repair the driver and expect 0. A process failure, unstable replay, malformed output, timeout or incomplete reduction returns 2.
+
+The [reducer](metamorphic.py) retries the first failure, then lowers each coordinate until no single coordinate can be reduced while preserving the exact set of violated relations. It checks the final pair again. This is a local minimum. It makes at most 768 candidate trials with a five-second timeout per driver invocation. Save the seed, original pair, reduced pair and mutant together.
