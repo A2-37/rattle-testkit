@@ -8,6 +8,8 @@ Use Testkit to check your development environment, run Bazel tests repeatedly an
 
 Open `docs/community/index.html` locally for a searchable offline guide and an interactive regression exercise. No compiler or local server is required.
 
+**Contributions welcome.** [Pick a first task](CONTRIBUTING.md#start-here) or [propose a testing recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). You can contribute with Python alone.
+
 **New to Rattle?** [Investigate a recorded regression](#find-the-failing-case) with Python alone. You can also [try the demo](#try-it-in-30-seconds) or repeat any trusted command that returns zero on success.
 
 **Want a worked QA project?** [Write your first three tests](examples/even/README.md), then [investigate a stock reservation defect](examples/inventory/README.md). Follow eight requirements through contracts, seeded tests, a deliberate mutation, a repair and a two-target CI suite. Start with [Windows, WSL2 and Linux setup](examples/inventory/SETUP.md).
@@ -34,6 +36,7 @@ Run from the Testkit root after [preparing the examples](examples/projects/READM
 
 | What do you want to do? | Start here | What you need |
 | --- | --- | --- |
+| Compare compiler and build settings | [Capture an environment](COMPATIBILITY.md) | Prepared module or two saved snapshots |
 | Test generated inputs and measure nine mutations | [Property and mutation lab](examples/properties/README.md) | Existing Linux or WSL2 build |
 | Catch a boundary error in a library | [Admission example](examples/projects/README.md#how-do-i-catch-an-off-by-one-error) | Existing Linux or WSL2 build |
 | Diagnose an unsatisfied contract | [Packing example](examples/projects/README.md#what-does-a-rejected-contract-look-like) | Existing Linux or WSL2 build |

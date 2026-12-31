@@ -3,7 +3,15 @@
 You can work on the Python CLI with Python 3.8+ and the standard library.
 No Rattle installation is needed for local checks.
 
-1. Pick a [good first issue](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22). Comment with your approach so others can coordinate.
+## Start here
+
+Choose a small change and include an example of how you checked it. No assigned issue is required.
+
+- **QA** — Try the [recorded stack exercise](README.md#find-the-failing-case) from a clean checkout. Add a troubleshooting note for a confusing step with the command, expected result and recovery.
+- **Python** — Add a focused test in `test_compatibility.py` for an unsupported CPU or unavailable Bazel probe. Check that the comparison reports missing evidence.
+- **Documentation** — Use the [recipe template](docs/community/RECIPE.md) to explain a boundary case with a passing control, a deliberate failure and a repair. Label offline examples clearly.
+
+1. Browse [good first issues](https://github.com/karthik1219/rattle-testkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or [propose a recipe](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml). Comment on an existing issue to coordinate.
 2. Fork the repository, clone your fork and create a branch.
 3. From the repository root, try the demo and run the suite.
 
@@ -40,7 +48,7 @@ Only claim live verification when the integration check passes with zero skips.
 
 - Add a test in the relevant `test_*.py` file for any behavior change and update the README examples if output changes.
 - Preserve the exit codes and use only trusted commands that are safe to repeat.
-- Link the issue, explain the change and include the test command and outcome.
+- Link any related issue, explain the change and include the test command and outcome.
   Remove personal paths and secrets from logs.
 
 For bugs, include a minimal reproducer, expected and actual output,
