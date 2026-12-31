@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Compiler review · Rattle Testkit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172b39;font:16px/1.55 system-ui,sans-serif}
+header{background:#102d40;color:#fff;padding:2.2rem 0 4.4rem}
+main,header>div{width:min(94%,1050px);margin:auto}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;justify-content:space-between}
+.brand b{font:700 .88rem monospace;text-transform:uppercase;letter-spacing:.12em;color:#84efc1}
+.brand span{border:1px solid #87a4b6;padding:.35rem .75rem;border-radius:2rem;font-size:.87rem}
+h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.04em;line-height:1.12;margin:2rem 0 .7rem}
+header p{color:#dae6ed;margin:0}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin:-2.6rem 0 1.5rem}
+nav a,section,details{background:white;border:1px solid #dae3e9;border-radius:.8rem;padding:1.25rem}
+nav a{text-decoration:none;color:#153447;border-top:4px solid #00805c;font-weight:600;font-size:.91rem}
+nav a.review{border-top-color:#d57123}nav a:hover{background:#f0fffa}
+nav strong{display:block;font-size:2rem;line-height:1.25;margin:.35rem 0}small{font-size:1rem;color:#526772}
+section,details{margin:1rem 0;scroll-margin-top:1rem}summary{cursor:pointer;font-weight:bold}
+h2,h3{margin:0;line-height:1.2;letter-spacing:-.02em}h2 span{font:600 1rem monospace;color:#087050;margin-right:1rem}
+p{margin:.65rem 0 1rem}dt{font-weight:bold}dd{margin:0 0 .7rem;font: .93rem/1.6 monospace}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}
+th,td{padding:.7rem;border-bottom:1px solid #e3eaee}tbody th{font:600 .87rem monospace}
+thead{background:#edf3f6}td span{display:inline-block;background:#ddf6e9;color:#00553f;padding:.15rem .55rem;border-radius:.4rem;font-weight:600}
+tr.review,aside{background:#fff5e6}tr.review span{background:#ffe3c4;color:#873300}
+aside{border-left:4px solid #d57123;padding:.9rem;margin:1rem 0}dd,code,li,details td{overflow-wrap:anywhere}
+a{color:#075877}footer{margin:2rem 0}a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid #bd561b}
+@media(max-width:660px){nav{grid-template-columns:1fr 1fr}section,details,nav a{padding:.84rem}th,td{padding:.53rem}h2{font-size:1.2rem}}
+</style></head>
+<body id="top"><header><div><div class="brand"><b>Rattle Testkit / Compiler review</b><span>$label</span></div>
+<h1>$headline</h1><p>$subtitle</p></div></header>
+<main><nav aria-label="Results by group">$cards</nav>
+<details open><summary>Environment and comparison</summary>$comparison$identity
+<p>The source revision and reference target are declarations. Diagnostic, proof and execution labs exercise separate fixtures.</p></details>
+<section id="lab0"><h2><span>01</span>Negative diagnostics</h2>
+<p>Each broken program should trigger its specific error between two successful builds.</p>$diagnostics</section>
+<section id="lab1"><h2><span>02</span>Contract obligations</h2>
+<p>Compare the changed rule and weak contract with the original. A boundary failure is expected for both deliberately defective versions.</p>$proofs</section>
+<section id="lab2"><h2><span>03</span>Execution modes</h2>
+<p>$mutant. Compare each child return value and stdout with the model. These programs run without proofs.</p>$modes</section>
+<section id="lab3"><h2><span>04</span>Related inputs</h2>
+<p>Each row counts violations across the generated or replayed pairs.</p>$witness$relations</section>
+<footer><a href="#top">Back to summary ↑</a> · Self-contained report · Review public labels before sharing</footer>
+</main></body></html>

@@ -1,4 +1,28 @@
-# Compare two prepared environments
+# Compiler compatibility lab
+
+Try an offline exercise with Python 3.8+ and the standard library.
+
+```sh
+python3 compatibility_lab.py --demo --output tour
+```
+
+Open `tour/index.html` and follow the five wrong packing results to a two-number replay. This intentionally broken simulation produces HTML only. The hosted [compiler smoke check](.github/workflows/compatibility.yml) exercises it in Chrome.
+
+For live checks use a [prepared disposable module](examples/projects/README.md#prepare-a-disposable-workspace) on Linux or WSL2 with the existing compiler, a successful stack run and the pinned upstream test rules. Set `RATTLE_DIR` to the prepared inner module. Use a new output directory each time. Replace the revision with the actual source commit. Allow both Bazel disk space and time for fresh package actions.
+
+```sh
+python3 compatibility_lab.py --workspace "$RATTLE_DIR" \
+  --revision 3237c1496bb7566637d2bacf51c67d8c984d4e56 --output first
+python3 compatibility_lab.py --reports first --output offline
+# After collecting a second run in candidate, compare with the same lab version.
+python3 compatibility_lab.py --reports candidate --baseline first --output review
+```
+
+The [collector](compatibility_lab.py) records `environment.json`, `diagnostics.json`, `proofs.json`, `differential.json` and `relations.json` beside `index.html`. The reference settings describe the packing test. Individual labs exercise separate generated fixtures, including unproved programs. The offline reader checks the formats and requires the same compiler digest within each collection. Keep files together. A digest cannot authenticate the reports or detect every mix of runs on the same binary.
+
+Review changed settings or observations before attributing a difference to the compiler. Different mutation or generator inputs make the corresponding group incomparable. The demo returns 0 after rendering. For collected reports 0 means complete matching expectations, 1 calls for review (including changed settings or missing declarations), and 2 means invalid inputs, collection or output errors. A stopped collection may leave partial JSON. Use a new folder to retry and keep personal paths, source trees and raw logs private.
+
+## Compare two prepared environments
 
 Run from Testkit with a trusted, prepared module and a new output location. Supply the revision of the Rattle source you used. The example uses the revision reviewed by the field guide.
 

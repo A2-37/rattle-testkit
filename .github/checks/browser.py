@@ -86,7 +86,27 @@ def check_reliability(base):
         print(f"Reliability report passed at {width}px")
 
 
-def check(page, reliability=False):
+def check_compiler(base):
+    for width in (1024, 375):
+        webdriver(base + "/window/rect", {"width": width, "height": 800})
+        values = webdriver(base + "/execute/sync", {"args": [], "script": """
+            const links = Array.from(document.querySelectorAll('nav a'));
+            const targets = links.every(link => document.querySelector(link.hash));
+            const info = document.querySelector('details');
+            if (info.open) info.querySelector('summary').click();
+            info.querySelector('summary').click();
+            return [document.querySelector('.brand').textContent.includes('Synthetic exercise'),
+                    links.length, targets, info.open, document.querySelectorAll('tbody tr').length,
+                    document.querySelectorAll('tr.review').length,
+                    document.querySelector('aside').textContent.includes('--replay 0 0'),
+                    document.documentElement.scrollWidth <= innerWidth];
+        """})
+        if values != [True, 4, True, True, 63, 6, True, True]:
+            raise RuntimeError(f"Unexpected compiler report at {width}px: {values}")
+        print(f"Compiler report passed at {width}px")
+
+
+def check(page, reliability=False, compiler=False):
     for _ in range(50):
         try:
             webdriver("/status")
@@ -98,6 +118,8 @@ def check(page, reliability=False):
     base = "/session/" + session["sessionId"]
     try:
         webdriver(base + "/url", {"url": page.resolve().as_uri()})
+        if compiler:
+            return check_compiler(base)
         if reliability:
             return check_reliability(base)
         for width in (1024, 375):
@@ -131,7 +153,7 @@ def check(page, reliability=False):
 if __name__ == "__main__":
     driver = subprocess.Popen(["chromedriver", "--port=9515"])
     try:
-        check(Path(sys.argv[1]), "--reliability" in sys.argv[2:])
+        check(Path(sys.argv[1]), "--reliability" in sys.argv[2:], "--compiler" in sys.argv[2:])
     finally:
         driver.terminate()
         driver.wait(timeout=10)
