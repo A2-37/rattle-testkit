@@ -1,0 +1,43 @@
+// A controlled single-key dependency. The ledger survives retries in this process.
+use std::thread;
+use std::time::{Duration, Instant};
+
+#[unconfined]
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let plan: usize = args.next().unwrap().parse().unwrap();
+    let budget: usize = args.next().unwrap().parse().unwrap();
+    assert!(plan <= 8 && budget >= 1 && budget <= 5);
+    let quantity = if plan == 3 { 13u8 } else { 3u8 };
+    let mut stock = 20u8;
+    let mut recorded = false;
+    let started = Instant::now();
+    for attempt in 0..budget {
+        let before = stock;
+        let outcome = if recorded {
+            1 // return the saved result without committing again
+        } else if !inventory::accepts(stock, quantity) {
+            2 // invalid request
+        } else if plan == 2 {
+            3 // dependency explicitly unavailable
+        } else if plan == 1 && attempt == 0 {
+            thread::sleep(Duration::from_millis(40));
+            4 // delayed reply dropped by the fixture
+        } else if plan == 7 || (plan == 6 && attempt == 0) {
+            5 // retryable refusal
+        } else {
+            let next = inventory::remaining(stock, quantity);
+            if plan == 5 && attempt == 0 {
+                6 // interrupted before commit
+            } else {
+                stock = next;
+                recorded = true;
+                if plan == 8 { 7 } else { 0 } // acknowledgement lost or delivered
+            }
+        };
+        let elapsed = started.elapsed().as_nanos();
+        println!("{attempt} {outcome} {before} {stock} {elapsed}");
+        if outcome == 0 && plan == 4 { continue; }
+        if outcome <= 3 { break; }
+    }
+}
