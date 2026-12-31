@@ -4,6 +4,11 @@ Choose a question, then check the expected observation before running the exampl
 
 | How do I… | Start here | What to look for | Evidence |
 | --- | --- | --- | --- |
+| Check compiler compatibility or plan a version migration | [Environment and baseline](COMPATIBILITY.md) | Separate source declarations from binary identity | Saved JSON or live Rattle |
+| Check negative compilation and diagnostic regressions | [Twenty invalid programs](COMPATIBILITY.md) | Require the intended error and a passing repair | Python fixtures or live Rattle |
+| Detect proof regressions under stronger and weaker contracts | [Packing obligations](COMPATIBILITY.md) | Compare accepted proofs with boundary test failures | Synthetic tour or live Rattle |
+| Compare interpreter, native code and optimization modes | [Differential testing](COMPATIBILITY.md) | Five agreeing modes can still miss the model | Synthetic tour or live Rattle |
+| Reduce a metamorphic failure | [Automatic reduction and replay](COMPATIBILITY.md) | Preserve the exact violated relations | Python fixtures or live Rattle |
 | Test concurrency and contention | [Synchronized Rattle threads](RELIABILITY.md) | Check work ownership across worker counts | Live · Rattle |
 | Reproduce a logical race | [Reservation control, defect and repair](RELIABILITY.md) | Ten items cannot satisfy 100 customers | Python simulation or live Rattle |
 | Identify a circular wait | [Progress and deadlock evidence](RELIABILITY.md) | A deadline alone cannot establish a cycle | Python simulation or live Rattle |

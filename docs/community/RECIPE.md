@@ -26,6 +26,10 @@ Explain which layer detected the change and which conclusions remain open.
 Restore the change. Repeat the same check and compare with the control.
 ```
 
+## First contribution without a compiler
+
+Try `python3 compatibility_lab.py --demo --output tour`. Explain the unexpected packing result using the [compiler recipes](COMPATIBILITY.md), or add a Python test for a missing diagnostic. [Submit a recipe idea](https://github.com/karthik1219/rattle-testkit/issues/new?template=testing-recipe.yml) with public placeholders. State whether the result was simulated, collected or reproduced live.
+
 ## Review checklist
 
 - [ ] The instructions work from a fresh checkout with the stated prerequisites.
