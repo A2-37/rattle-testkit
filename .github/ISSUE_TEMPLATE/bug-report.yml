@@ -1,0 +1,42 @@
+name: Reproducible bug
+description: Report a repeatable problem in Testkit, its examples or a dashboard.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Replace private names and paths with placeholders.
+        Keep raw logs, credentials, personal information and binaries out of the report.
+        Do not post security vulnerabilities here.
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: How did you observe this?
+      options:
+        - Python only or synthetic example
+        - Previously saved report
+        - Live Rattle run
+        - Documentation walkthrough
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      description: Give the Testkit tag or commit, OS and Python version. Include the Rattle revision and Bazel version for live runs.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest safe reproduction
+      description: Include a command using public inputs or numbered steps and the last step that worked.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: Give the expected result, observed result and exit code if available. Mention missing evidence or skipped checks.
+    validations:
+      required: true
